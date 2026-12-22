@@ -14,6 +14,16 @@ const LEAF_V = /* glsl */`attribute vec3 _sway; varying vec2 vLeaf; uniform floa
 const LEAF_M = /* glsl */`{ vec3 ip = vec3(instanceMatrix[3].x, instanceMatrix[3].y, instanceMatrix[3].z); float t = uTime * 1.1 + ip.x * .13 + ip.z * .17; float g = .6 + .4 * sin(t * .37 + ip.x * .02); float a = _sway.x * g;
   transformed.x += a * .16 * (sin(t + _sway.y * 6.28) + .5 * sin(t * 2.7 + _sway.y * 20.)) * (.3 + position.y * .05); transformed.z += a * .12 * sin(t * 1.3 + _sway.y * 9.); transformed.y += a * .05 * sin(t * 2.1 + _sway.y * 14.); vLeaf = vec2(_sway.z, _sway.y); }`;
 
+/** Where (if anywhere) a farm stands in this chunk. */
+export function farmAt(route: Route, ci: number) { const s = ci * CH + 48; if (s > route.length - 100 || route.e('vine', s) < 0.85 || ci % 5 !== 1) return null; const l = ci % 2 ? 31 : -29; return { s, l }; }
+/** One four-metre length of trained vines: leaf cards on both sides of a wire. */
+function vineGeo() {
+  const P: number[] = [], N: number[] = [], U: number[] = [], S: number[] = [], I: number[] = [], r = rng(99); const card = (x: number, y: number, z: number, w: number, h: number, yaw: number, lean: number, c: number) => { const k = P.length / 3, cx = Math.cos(yaw), sx = Math.sin(yaw), u0 = [0.012, 0.525, 0.27][c], u1 = [0.215, 0.725, 0.46][c], v0 = [0.03, 0.16, 0.05][c], v1 = [0.44, 0.44, 0.46][c]; for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x + sx * lean * (b - 0.5) + cx * a * w / 2, y + b * h, z - sx * a * w / 2 + cx * lean * (b - 0.5)); const nx = sx * 0.7, nz = cx * 0.7; N.push(nx, 0.72, nz); U.push(a < 0 ? u0 : u1, b ? v0 : v1); S.push(0.25 + b * 0.5, r(), 0.35 + b * 0.6); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  for (let i = 0; i < 4; i++) { const z = -1.5 + i + (r() - 0.5) * 0.3; card(0.12, 0.5 + r() * 0.12, z, 1.5, 1.35, Math.PI / 2 + (r() - 0.5) * 0.5, 0.25, i % 3); card(-0.12, 0.45 + r() * 0.15, z + 0.4, 1.5, 1.35, -Math.PI / 2 + (r() - 0.5) * 0.5, 0.25, (i + 1) % 3); if (i % 2) card(0, 0.75, z, 0.9, 1.05, 0, 0.1, 2); }
+  const mk = (p: number[], n: number[], u: number[], s: number[], ix: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('_sway', new THREE.Float32BufferAttribute(s, 3)); g.setIndex(ix); return g; };
+  const pp: number[] = [], pn: number[] = [], pu: number[] = [], ps: number[] = [], pi: number[] = []; for (const [z, w, h] of [[-1.95, 0.045, 1.95], [0.4, 0.03, 0.75], [1.5, 0.03, 0.75], [-0.8, 0.03, 0.75]]) for (let f = 0; f < 4; f++) { const a = f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), k = pp.length / 3; for (const [q, y] of [[-1, -0.4], [1, -0.4], [1, h], [-1, h]]) { pp.push(s * w + c * q * w, y, z + c * w - s * q * w); pn.push(s, 0, c); pu.push((q + 1) * 0.05, y * 0.5); ps.push(0, 0, 1); } pi.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  return [{ g: mk(P, N, U, S, I), mat: 'leaf' }, { g: mk(pp, pn, pu, ps, pi), mat: 'bark' }];
+}
 export class Scatter {
   group = new THREE.Group(); kinds: Kind[] = []; index: Record<string, number> = {}; private mats: Record<string, THREE.Material> = {}; private q!: Quality;
   private last = new THREE.Vector3(1e9, 0, 0); private lastYaw = 9; stats = 0;
@@ -22,7 +32,7 @@ export class Scatter {
     const [fol, rocks, leaf, plant, bark, barkN, pine, pineN] = await Promise.all([glb('models/foliage.glb'), glb('models/rocks.glb'), tex('tex/foliage.webp', { repeat: false, size: 2048, aniso: 8 }), tex('tex/plants.webp', { repeat: false, size: 2048 }), tex('tex/bark.webp'), nrm('tex/bark_n.webp'), tex('tex/barkpine.webp'), nrm('tex/barkpine_n.webp')]);
     const leafMat = (map: THREE.Texture, trans: number, up: number) => std({ map, roughness: 0.72, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.38 }, {
       vPars: LEAF_V, vMain: LEAF_M, fPars: 'varying vec2 vLeaf;',
-      color: /* glsl */`{ vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 1024.; diffuseColor.a *= 1. + max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))) * .34; float ao = vLeaf.x; diffuseColor.rgb *= mix(.42, 1.12, ao); diffuseColor.rgb *= .86 + .28 * vLeaf.y; diffuseColor.rgb *= 1. - .22 * uWet; }`,
+      color: /* glsl */`{ vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 1024.; diffuseColor.a *= 1. + max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))) * .34; float ao = vLeaf.x; diffuseColor.rgb *= mix(.42, 1.12, ao); diffuseColor.rgb *= .86 + .28 * vLeaf.y; diffuseColor.rgb *= 1. - .22 * uWet; float sn = smoothstep(300., 352., vWP.y) * uSnow * smoothstep(.45, .85, ao + (vLeaf.y - .5) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .78, .86), sn * .8); }`,
       rough: 'roughnessFactor = mix(.78, .5, uWet);', normal: `normal = normalize(vNormal + vec3(0., ${up.toFixed(2)}, 0.));`,
       ibl: 'irradiance *= mix(.35, 1.05, vLeaf.x); radiance *= .55 * vLeaf.x;',
       out: /* glsl */`{ vec3 V = normalize(vWP - cameraPosition); float b = pow(max(dot(V, uSunDir), 0.), 3.) * .8 + .2 * max(dot(V, uSunDir), 0.) + .07; outgoingLight += diffuseColor.rgb * vec3(1.15, 1.05, .45) * uSunCol * b * ${trans.toFixed(2)} * vLeaf.x * vLeaf.x; }`,
@@ -33,12 +43,13 @@ export class Scatter {
     const names = ['mountain', 'cliffB', 'blocks', 'faceA', 'faceB', 'boulder', 'mossy']; const T = await Promise.all(names.flatMap(n => [tex(`tex/r_${n}.webp`), nrm(`tex/r_${n}_n.webp`)]));
     names.forEach((n, i) => { m[n] = std({ map: T[i * 2], normalMap: T[i * 2 + 1], roughness: 1, color: 0xffffff }, { key: 'rock', vPars: 'varying vec3 vN2;', vMain: `{ mat3 im = mat3(instanceMatrix); vN2 = im * objectNormal; }`, fPars: 'varying vec3 vN2;',
       color: /* glsl */`{ vec3 n = normalize(vN2); float k = texture2D(uNoise, vWP.xz * .07 + vWP.y * .03).g, k2 = texture2D(uNoise, vWP.zy * .31 + vWP.x * .1).b; float moss = smoothstep(.52, .8, n.y * .62 + k * .62 + (k2 - .5) * .25);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.075, .085, .022) * (.6 + k2 * .9), moss * .78); diffuseColor.rgb *= .82 + .5 * k; diffuseColor.rgb *= 1. - .34 * uWet; }`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.075, .085, .022) * (.6 + k2 * .9), moss * .78); diffuseColor.rgb *= .82 + .5 * k; diffuseColor.rgb *= 1. - .34 * uWet; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .78, .87), smoothstep(306., 352., vWP.y) * uSnow * smoothstep(.45, .72, n.y + (k - .5) * .5)); }`,
       rough: 'roughnessFactor = mix(roughnessFactor, roughnessFactor * .6, uWet);' }); });
     const geo: Record<string, { g: THREE.BufferGeometry; mat: string }[]> = {};
     for (const src of [fol, rocks]) for (const nd of src.scene.children) {
       nd.updateMatrixWorld(true); const L: { g: THREE.BufferGeometry; mat: string }[] = []; nd.traverse((o: any) => { if (o.isMesh) { const g = o.geometry as THREE.BufferGeometry; L.push({ g: bake(g, o.matrixWorld), mat: o.material.name }); } }); geo[nd.name] = L;
     }
+    geo.vine = vineGeo();
     const add = (name: string, o: Partial<Kind>, g0: string, g1?: string) => {
       const k: Kind = { name, near: 50, far: 900, shadow: true, cap: 400, lod0: [], lod1: [], sh: [], ...o }; this.index[name] = this.kinds.length; this.kinds.push(k);
       const mk = (L: { g: THREE.BufferGeometry; mat: string }[], cap: number, mat?: THREE.Material) => L.map(p => { const im = new THREE.InstancedMesh(p.g, mat ?? m[p.mat], cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.matrixAutoUpdate = false; this.group.add(im); return im; });
@@ -51,6 +62,7 @@ export class Scatter {
     for (const t of ['mountain', 'cliffB', 'blocks', 'faceA', 'faceB']) add(t, { near: 85, far: 700, cap: 160 }, t + '_0', t + '_1');
     for (const t of ['mossy0', 'mossy1', 'mossy2', 'boulder']) add(t, { near: 40, far: 260, cap: 420 }, t + '_0', t + '_1');
     for (let i = 0; i < 8; i++) add('plant' + i, { near: 62, far: 62, shadow: false, cap: 2600, grass: true }, 'plant' + i);
+    add('vine', { near: 260, far: 260, shadow: false, cap: 3600, grass: true }, 'vine');
     this.group.matrixAutoUpdate = false;
   }
   configure(q: Quality) {
@@ -65,27 +77,34 @@ export class Scatter {
       q.setFromEuler(e.set((r() - 0.5) * tilt, yaw, (r() - 0.5) * tilt)); mt.compose(p.set(o.x, o.y - sink, o.z), q, sc.set(scale, scale * sy, scale)); T.push(this.index[name]); for (let i = 0; i < 16; i++) M.push(mt.elements[i]); const c = tint ?? col.setRGB(1, 1, 1); C.push(c.r, c.g, c.b);
     };
     const leafTint = (au: number, s: number, l: number) => { const k = noise(s / 60, l / 40) * 0.5 + 0.5, v = 0.82 + r() * 0.36; if (r() < au * (0.35 + 0.9 * k)) { const h = r(); return h < 0.45 ? col.setRGB(1.9 * v, 1.12 * v, 0.42 * v) : h < 0.8 ? col.setRGB(2.0 * v, 0.72 * v, 0.34 * v) : col.setRGB(1.75 * v, 0.46 * v, 0.34 * v); } return col.setRGB((0.66 + r() * 0.26) * v, (0.84 + r() * 0.1) * v, (0.6 + r() * 0.2) * v); };
-    const wood = (x: number, z: number, au: number, con: number) => { const y = route.far(x, z), inf = route.lastInfo(); if (Math.abs(inf.l) < 58 || y < 1.5 || y > 520) return; const k = r() < con ? (r() < 0.6 ? 'firA' : 'firB') : ['broadA', 'broadB', 'broadC'][(r() * 3) | 0], sz = 0.85 + r() * 0.55; mt.compose(p.set(x, y - 0.9, z), q.setFromEuler(e.set(0, r() * TAU, 0)), sc.set(sz, sz, sz)); T.push(this.index[k]); for (let i = 0; i < 16; i++) M.push(mt.elements[i]); const c = k[0] === 'f' ? col.setRGB(0.8, 0.88, 0.82) : leafTint(au, x, z); C.push(c.r, c.g, c.b); };
-    const mid = s0 + CH / 2;
-    const struct = (s: number, l: number) => { if (route.inside('village', s, 6) && Math.abs(l) < 46) return true; if ((route.inside('arch', s, 4) || route.inside('viaduct', s, 4)) && Math.abs(l) < 16) return true; const t = route.inside('tunnel', s, 14); if (t && Math.abs(l) < 15) return true; return false; };
+    const wood = (x: number, z: number, au: number, con: number) => { const y = route.far(x, z), inf = route.lastInfo(); if (Math.abs(inf.l) < 58 || y < 1.5 || y > 440) return; const k = r() < con ? (r() < 0.6 ? 'firA' : 'firB') : ['broadA', 'broadB', 'broadC'][(r() * 3) | 0], sz = 0.85 + r() * 0.55; mt.compose(p.set(x, y - 0.9, z), q.setFromEuler(e.set(0, r() * TAU, 0)), sc.set(sz, sz, sz)); T.push(this.index[k]); for (let i = 0; i < 16; i++) M.push(mt.elements[i]); const c = k[0] === 'f' ? col.setRGB(0.8, 0.88, 0.82) : leafTint(au, x, z); C.push(c.r, c.g, c.b); };
+    const mid = s0 + CH / 2, vine = route.e('vine', mid), snow = smooth(300, 350, route.roadY(mid)), fm = farmAt(route, ci); grass *= 1 - 0.85 * snow;
+    // --- vineyards: rows running up from the road, pitched to the ground
+    if (vine > 0.3) { const step = density < 0.7 ? 3.4 : 2.6; for (const side of [1, -1]) for (let s = Math.ceil(s0 / step) * step; s < s0 + CH; s += step) {
+      if (route.e('vine', s) < 0.5 || route.gorge(s) > 0.2 || struct(s, side * 12) || noise(s / 120 + side * 4, 2.2) < -0.42 || s % 78 < step) continue; const kk = route.curv(s) * side, h = route.heading(s);
+      for (let l0 = HALF + 5.4; l0 < 54; l0 += 4) { if (kk > 0 && l0 + 2 > 0.7 / kk) break; const l = side * l0; if (fm && Math.sign(fm.l) === side && Math.abs(s - fm.s - 5) < 17 && l0 > 17) break; route.pos(s, l - 2, o); const ya = o.y; route.pos(s, l + 2, o); const yb = o.y; route.pos(s, l, o); const v = 0.95 + r() * 0.35, au = noise(s / 40 + 3, l / 18) * 0.5 + 0.5;
+        q.setFromEuler(e.set(Math.atan2(ya - yb, 4), -h + Math.PI / 2, 0, 'YXZ')); e.order = 'XYZ'; mt.compose(p.set(o.x, (ya + yb) / 2 - 0.05, o.z), q, sc.set(1, 0.9 + r() * 0.16, 1.03)); T.push(this.index.vine); for (let i = 0; i < 16; i++) M.push(mt.elements[i]); if (r() < 0.2 + au * 0.6) C.push(2.1 * v, 1.3 * v, 0.45 * v); else C.push(1.15 * v, 1.2 * v, 0.6 * v); } } }
+    function struct(s: number, l: number) { if (route.inside('village', s, 6) && Math.abs(l) < 46) return true; if ((route.inside('arch', s, 4) || route.inside('viaduct', s, 4)) && Math.abs(l) < 16) return true; const t = route.inside('tunnel', s, 14); if (t && Math.abs(l) < 15) return true; return false; }
     // --- trees
     for (const side of [1, -1]) {
       const tr = route.e(side > 0 ? 'treeR' : 'treeL', mid), n = Math.round(tr * 62 * density);
       for (let i = 0; i < n; i++) {
         const s = s0 + r() * CH, u = r(), l = side * (HALF + 3.4 + Math.pow(u, 1.55) * 118); const al = Math.abs(l), cliff = route.e('cliff', s), con = route.e('conifer', s), can = route.e('canopy', s); if (struct(s, l)) continue;
-        if (side > 0 && cliff > 6 && al < HALF + 1.3 + 3.5 + cliff * 0.42 + 1 && al > HALF + 4) continue; if (al < 9.5 && r() > can * 0.85) continue; if (noise(s / 38 + side * 9, l / 30) < -0.28) continue;
+        if (side > 0 && cliff > 6 && al < HALF + 1.3 + 3.5 + cliff * 0.42 + 1 && al > HALF + 4) continue; if (al < 9.5 && r() > can * 0.85) continue; if (vine > 0.3 && al < 56 && al > 9) continue; if (noise(s / 38 + side * 9, l / 30) < -0.28) continue;
         const x = r(), edge = al < 13; let k: string; if (x < con * (edge ? 0.4 : 0.9)) k = r() < 0.6 ? 'firA' : 'firB'; else k = r() < 0.4 ? 'broadA' : r() < 0.6 ? 'broadB' : 'broadC';
         const sz = 0.74 + r() * 0.5; put(k, s, l, sz, 0.35, undefined, 0.09, k[0] === 'f' ? col.setRGB(0.86 + r() * 0.3, 0.9 + r() * 0.2, 0.86 + r() * 0.2) : leafTint(route.e('autumn', s), s, l));
       }
       // big trees right behind the verge, in loose groups so the views stay open between them
       const na = Math.round(9 * density); for (let i = 0; i < na; i++) { const s = s0 + (i + 0.15 + r() * 0.7) * CH / na, can = route.e('canopy', s), g = noise(s / 46 + side * 3.3, 8.1); if (g < (side > 0 ? 0.1 : -0.02) - can * 1.1 || struct(s, side * 9) || route.gorge(s) > 0.2) continue; const cl = side > 0 ? route.e('cliff', s) : 0; if (cl > 7) continue; const x = r(), con = route.e('conifer', s); put(x < con * 0.35 ? 'firB' : x < 0.62 ? 'broadA' : 'broadC', s, side * (HALF + 3.3 + r() * 2.6), 0.62 + r() * 0.34, 0.35, undefined, 0.1, x < con * 0.35 ? col.setRGB(0.95, 1, 0.92) : leafTint(route.e('autumn', s), s, side * 9)); }
       // undergrowth: low shrubs packed along the foot of the slope
-      const nu = Math.round(46 * density); for (let i = 0; i < nu; i++) { const s = s0 + r() * CH, al = HALF + (side > 0 ? 2.1 : 2.6) + Math.pow(r(), 1.5) * 8, l = side * al; if (noise(s / 13 + side * 7, al / 5) < -0.18 || struct(s, l) || route.gorge(s) > 0.4) continue; put(['bushA', 'bushB', 'bushC'][(r() * 3) | 0], s, l, 0.3 + r() * 0.42, 0.06, undefined, 0.3, leafTint(route.e('autumn', s) * 0.4, s, l)); }
+      const nu = Math.round(46 * density); for (let i = 0; i < nu; i++) { const s = s0 + r() * CH, al = HALF + (side > 0 ? 2.1 : 2.6) + Math.pow(r(), 1.5) * 8, l = side * al; if (noise(s / 13 + side * 7, al / 5) < -0.18 || (vine > 0.5 && al > HALF + 3.6) || struct(s, l) || route.gorge(s) > 0.4) continue; put(['bushA', 'bushB', 'bushC'][(r() * 3) | 0], s, l, 0.3 + r() * 0.42, 0.06, undefined, 0.3, leafTint(route.e('autumn', s) * 0.4, s, l)); }
       // hedge-line bushes
-      const nb = Math.round((10 + tr * 15) * density); for (let i = 0; i < nb; i++) { const s = s0 + r() * CH, al = HALF + 2.9 + Math.pow(r(), 1.8) * 26, l = side * al; if (struct(s, l)) continue; if (side > 0 && route.e('cliff', s) > 9 && al < HALF + 4) continue; put(['bushA', 'bushB', 'bushC'][(r() * 3) | 0], s, l, 0.7 + r() * 0.9, 0.12, undefined, 0.2, leafTint(route.e('autumn', s) * 0.45, s, l)); }
+      const nb = Math.round((10 + tr * 15) * density); for (let i = 0; i < nb; i++) { const s = s0 + r() * CH, al = HALF + 2.9 + Math.pow(r(), 1.8) * 26, l = side * al; if (struct(s, l) || vine > 0.5) continue; if (side > 0 && route.e('cliff', s) > 9 && al < HALF + 4) continue; put(['bushA', 'bushB', 'bushC'][(r() * 3) | 0], s, l, 0.7 + r() * 0.9, 0.12, undefined, 0.2, leafTint(route.e('autumn', s) * 0.45, s, l)); }
     }
     // cypress and pines by the lake
-    if (route.e('lake', mid) > 0.5 && route.stageAt(mid).id === 'lago' && noise(ci * 1.7, 3) > -0.1) { const n = 2 + ((r() * 4) | 0), sb = s0 + r() * CH; for (let i = 0; i < n; i++) put('cypress', sb + i * (4 + r() * 2), -(HALF + 4.2 + r() * 1.6), 0.7 + r() * 0.35, 0.3, undefined, 0.02); if (r() < 0.6) put('umbrella', s0 + r() * CH, -(HALF + 6 + r() * 4), 0.75 + r() * 0.3, 0.3); }
+    if (route.e('lake', mid) > 0.5 && ['lago', 'costa'].includes(route.stageAt(mid).id) && noise(ci * 1.7, 3) > -0.1) { const n = 2 + ((r() * 4) | 0), sb = s0 + r() * CH; for (let i = 0; i < n; i++) put('cypress', sb + i * (4 + r() * 2), -(HALF + 4.2 + r() * 1.6), 0.7 + r() * 0.35, 0.3, undefined, 0.02); if (r() < 0.6) put('umbrella', s0 + r() * CH, -(HALF + 6 + r() * 4), 0.75 + r() * 0.3, 0.3); }
+    // cypress avenue among the vines
+    if (vine > 0.8 && noise(ci * 0.9, 12) > -0.15) for (let s = s0 + 6; s < s0 + CH; s += 12) if (!struct(s, -9)) put('cypress', s, noise(ci * 0.5, 3) > 0 ? HALF + 4.4 : -(HALF + 4.4), 0.62 + r() * 0.2, 0.3, undefined, 0.02);
     // --- the wooded slopes beyond
     { const n = Math.round(150 * density), au = route.e('autumn', mid), con = 0.25 + route.e('conifer', mid) * 0.6; for (let i = 0; i < n; i++) { const s = s0 + r() * CH, sd = r() < 0.74 ? 1 : -1, l = sd * (62 + Math.pow(r(), 1.35) * 330), h = route.heading(s); route.pos(s, 0, o); const x = o.x + Math.cos(h) * l, z = o.z + Math.sin(h) * l; if (noise(x / 95, z / 95) < -0.22) continue; wood(x, z, au, con); } }
     // --- cliffs: scanned faces set into the slope, all looking at the road

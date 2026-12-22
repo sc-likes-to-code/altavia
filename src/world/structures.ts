@@ -36,7 +36,7 @@ function wrapUV(f: any, k: number) { return (sh: any, r: any) => { f(sh, r); sh.
 
 /* ---------------- signs: a 4x4 atlas drawn once ---------------- */
 const CELL = 256;
-export const SIGN: Record<string, number> = { left: 0, right: 1, s50: 2, s70: 3, s90: 4, bend: 5, tunnel: 6, rocks: 7, town1: 8, town2: 9, deer: 10, view: 11, km: 12, plain: 13 };
+export const SIGN: Record<string, number> = { left: 0, right: 1, s50: 2, s70: 3, s90: 4, bend: 5, tunnel: 6, rocks: 7, town1: 8, town2: 9, deer: 10, view: 11, km: 12, plain: 13, town3: 14, pass: 15 };
 function signAtlas() {
   const c = document.createElement('canvas'); c.width = c.height = CELL * 4; const g = c.getContext('2d')!; g.fillStyle = '#8a8d8f'; g.fillRect(0, 0, c.width, c.height);
   const cell = (n: string, f: () => void) => { const i = SIGN[n]; g.save(); g.translate((i % 4) * CELL, (i >> 2) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); f(); g.restore(); };
@@ -49,7 +49,7 @@ function signAtlas() {
   cell('deer', tri(() => { g.beginPath(); g.ellipse(128, 164, 34, 15, -0.2, 0, 7); g.fill(); g.lineWidth = 7; for (const [a, b, d, e] of [[104, 172, 92, 204], [114, 176, 116, 206], [146, 168, 168, 194], [154, 164, 180, 176], [156, 152, 168, 122], [168, 122, 158, 104], [168, 122, 180, 104]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(d, e); g.stroke(); } }));
   cell('tunnel', () => { g.fillStyle = '#0f4c9c'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(12, 12, 232, 232); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(44, 206); g.lineTo(44, 128); g.arc(128, 128, 84, Math.PI, 0); g.lineTo(212, 206); g.fill(); g.fillStyle = '#0f4c9c'; g.beginPath(); g.moveTo(76, 206); g.lineTo(76, 130); g.arc(128, 130, 52, Math.PI, 0); g.lineTo(180, 206); g.fill(); });
   const board = (a: string, b: string, bg = '#f6f6f2', fg = '#111') => () => { g.fillStyle = bg; g.fillRect(0, 0, 256, 256); g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(9, 70, 238, 116); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 46px "Arial Narrow", Arial, sans-serif'; g.fillText(a, 128, 110, 220); g.fillText(b, 128, 154, 220); };
-  cell('town1', board('BORGO', 'SANT’ELIA')); cell('town2', board('BELVEDERE', '6 km', '#0f4c9c', '#fff')); cell('view', board('PUNTO', 'PANORAMICO', '#6b4a24', '#fff')); cell('km', board('SP 38', 'ALTAVIA', '#0f4c9c', '#fff'));
+  cell('town1', board('BORGO', 'SANT’ELIA')); cell('town2', board('GOLA NERA', '2 km', '#0f4c9c', '#fff')); cell('town3', board('PORTO', 'SANT’ORSO')); cell('pass', board('PASSO', 'DELL’AQUILA', '#6b4a24', '#fff')); cell('view', board('PUNTO', 'PANORAMICO', '#6b4a24', '#fff')); cell('km', board('SP 38', 'ALTAVIA', '#0f4c9c', '#fff'));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 export function sign(b: Build, name: string, x: number, y: number, z: number, yaw: number, shape: 'round' | 'tri' | 'rect', w: number, h = w) {
@@ -83,10 +83,11 @@ export function roadside(route: Route, s0: number, s1: number, mats: Mats): THRE
   for (let s = Math.ceil(s0 / 12) * 12; s < s1; s += 12) { const k = route.curv(s); if (Math.abs(k) > 0.0052 && Math.abs(route.curv(s - 60)) > 0.0008) { if (route.inside('tunnel', s, 4) || route.inside('village', s, 4) || route.inside('arch', s, 4) || route.inside('viaduct', s, 4)) continue; const side = k > 0 ? -1 : 1; if (Math.round(s / 12) % 2) continue; place(s, side < 0 ? -6.25 : 7.05, () => { post(1.75); sign(b, k > 0 ? 'right' : 'left', 0, 1.45, 0, 0, 'rect', 0.62, 0.62); }); } }
   for (const st of route.stages) {
     const at = (s: number, l: number, h: number, f: () => void) => { if (s >= s0 && s < s1) place(s, l, () => { post(h); f(); }); };
-    at(st.s0 + 60, 6.9, 2.5, () => sign(b, 'km', 0, 2.2, 0, 0, 'rect', 1.3, 0.6)); at(st.s0 + 230, 6.9, 2.6, () => sign(b, 's90', 0, 2.3, 0, 0, 'round', 0.72)); at(st.s0 + 420, 6.9, 2.6, () => sign(b, 'bend', 0, 2.3, 0, 0, 'tri', 0.9)); at(st.s0 + 1100, 6.9, 2.6, () => sign(b, st.id === 'bosco' ? 'deer' : 'rocks', 0, 2.3, 0, 0, 'tri', 0.9));
+    at(st.s0 + 60, 6.9, 2.5, () => sign(b, 'km', 0, 2.2, 0, 0, 'rect', 1.3, 0.6)); at(st.s0 + 230, 6.9, 2.6, () => sign(b, 's90', 0, 2.3, 0, 0, 'round', 0.72)); at(st.s0 + 420, 6.9, 2.6, () => sign(b, 'bend', 0, 2.3, 0, 0, 'tri', 0.9)); at(st.s0 + 1100, 6.9, 2.6, () => sign(b, st.id === 'bosco' || st.id === 'passo' ? 'deer' : 'rocks', 0, 2.3, 0, 0, 'tri', 0.9));
+    if (st.id === 'passo') at(st.s0 + (st.s1 - st.s0) * 0.78, 6.9, 2.9, () => sign(b, 'pass', 0, 2.3, 0, 0, 'rect', 2.0, 0.92));
   }
   for (const q of route.built) { const at = (s: number, l: number, f: () => void) => { if (s >= s0 && s < s1) place(s, l, f); };
-    if (q.kind === 'tunnel') at(q.s0 - 130, 6.9, () => { post(2.8); sign(b, 'tunnel', 0, 2.4, 0, 0, 'rect', 0.85, 0.85); }); if (q.kind === 'village') { at(q.s0 - 40, 6.9, () => { post(2.6); sign(b, 'town1', 0, 2.1, 0, 0, 'rect', 1.7, 0.78); }); at(q.s0 - 90, 6.9, () => { post(2.6); sign(b, 's50', 0, 2.3, 0, 0, 'round', 0.72); }); at(q.s1 + 30, 6.9, () => { post(2.6); sign(b, 'town2', 0, 2.1, 0, 0, 'rect', 1.7, 0.78); }); } if (q.kind === 'viaduct') at(q.s0 - 60, 6.9, () => { post(2.6); sign(b, 'view', 0, 2.1, 0, 0, 'rect', 1.7, 0.78); }); }
+    if (q.kind === 'tunnel') at(q.s0 - 130, 6.9, () => { post(2.8); sign(b, 'tunnel', 0, 2.4, 0, 0, 'rect', 0.85, 0.85); }); if (q.kind === 'village') { at(q.s0 - 40, 6.9, () => { post(2.6); sign(b, q.s0 > 9000 ? 'town3' : 'town1', 0, 2.1, 0, 0, 'rect', 1.7, 0.78); }); at(q.s0 - 90, 6.9, () => { post(2.6); sign(b, 's50', 0, 2.3, 0, 0, 'round', 0.72); }); if (q.s0 < 9000) at(q.s1 + 30, 6.9, () => { post(2.6); sign(b, 'town2', 0, 2.1, 0, 0, 'rect', 1.7, 0.78); }); } if (q.kind === 'viaduct') at(q.s0 - 60, 6.9, () => { post(2.6); sign(b, 'view', 0, 2.1, 0, 0, 'rect', 1.7, 0.78); }); }
   for (const [m, g] of b.geometries()) add(g, m); for (const [m, L] of bag) { const g = mergeGeometries(L)!; g.computeBoundingSphere(); for (const q of L) q.dispose(); const x = new THREE.Mesh(g, mats[m]); x.castShadow = m !== 'concrete' && m !== 'reflect' && m !== 'sign'; x.receiveShadow = true; x.matrixAutoUpdate = false; G.add(x); } return G;
 }
 

@@ -1,3 +1,4 @@
+import { JOURNEY } from '../world/routeData';
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth, wrapPi } from '../core/math';
 import { autoQuality, isTouch, onSetting, QName, QUALITY, Quality, saveSettings, setSetting, settings } from '../core/settings';
@@ -25,7 +26,6 @@ import { Dash } from '../ui/dash';
 export type Screen = 'load' | 'title' | 'garage' | 'drive' | 'pause' | 'photo' | 'results';
 export interface UIHooks { toast(t: string, k?: 'info' | 'good' | 'bad'): void; sign(title: string, sub: string): void; count(n: number | null): void; screen(s: Screen): void; fade(on: boolean): Promise<void>; split(t: string, d: number | null): void; results(): void }
 export interface Result { mode: Mode; stage: StageInfo; time: number; place: number; best: boolean; prev: number; table: { name: string; me: boolean; done: number }[]; splits: number[]; car: string }
-const JOURNEY: [number, string][] = [[0, 'afterrain'], [0.3, 'day'], [0.58, 'golden'], [0.82, 'dusk']];
 const ghostMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U } as any, vertexShader: 'varying vec3 n, v, vWP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vWP = w.xyz; n = normalize(mat3(modelMatrix) * normal); v = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 n, v, vWP; uniform float uTime; void main(){ float d = length(vWP - cameraPosition), f = pow(1. - abs(dot(normalize(n), normalize(v))), 1.6); float a = (.10 + f * .8) * smoothstep(3., 9., d); gl_FragColor = vec4(vec3(.35, .8, 1.) * (.8 + f * 1.6), a * .75); }` });
 
 export class Game {
@@ -62,7 +62,7 @@ export class Game {
   applyAids() { if (!this.v) return; const s = settings; this.v.aids = { abs: s.abs, tcs: s.tcs, esc: s.esc, assist: s.steerAssist, auto: s.gearbox === 'auto', mode: s.driveMode }; this.v.damageOn = s.damage !== 'off'; if (s.damage === 'off') this.v.repair(); }
 
   // ---- time and weather
-  moodFor(s: number) { if (settings.weather === 'rain') return settings.time === 'night' || settings.time === 'dusk' ? settings.time : 'overcast'; if (settings.journey && this.mode === 'journey') { const f = s / this.world.route.length; let m = JOURNEY[0][1]; for (const [a, b] of JOURNEY) if (f >= a) m = b; return m; } return MOODS[settings.time] ? settings.time : 'afterrain'; }
+  moodFor(s: number) { if (settings.weather === 'rain') return settings.time === 'night' || settings.time === 'dusk' ? settings.time : 'overcast'; if (settings.journey && this.mode === 'journey') { const S = this.world.route.stages; let m = JOURNEY[0][2]; for (const [id, f, b] of JOURNEY) { const t = S.find(q => q.id === id)!; if (s >= t.s0 + (t.s1 - t.s0) * f) m = b; } return m; } return MOODS[settings.time] ? settings.time : 'afterrain'; }
   applyMood(fade: number) { const m = this.moodFor(this.v?.s ?? 0); if (m !== this.mood) { this.mood = m; void this.sky.set(m, fade); } }
 
   // ---- modes

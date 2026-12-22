@@ -33,7 +33,9 @@ export async function terrainMaterial() {
       float far = smoothstep(110., 420., dist) * vSp.z * (1. - smoothstep(.5, .75, steep)); float tn = texture2D(uNoise, wp.xz * .021).b, tn2 = texture2D(uNoise, wp.xz * .0065).g;
       vec3 can = mix(vec3(.035, .055, .022), vec3(.085, .10, .035), tn); can = mix(can, vec3(.16, .115, .03), smoothstep(.56, .72, tn2) * .7); col = mix(col, can, far);
       col = mix(col, col * vec3(.72, .98, .55), .55 * gw * (1. - rock)); col *= .78 + .5 * mac; float road = vSp.w; col = mix(col, col * vec3(.72, .68, .62), road);
-      float wet = uWet * (1. - rock * .4); col *= 1. - .38 * wet; ro = mix(ro, ro * .62, wet); diffuseColor.rgb = col; gN = wn; gR = ro; }`,
+      float wet = uWet * (1. - rock * .4); col *= 1. - .38 * wet; ro = mix(ro, ro * .62, wet); 
+      { float ln = mix(620., 322., uSnow) + (mac - .5) * 60. + (mac2 - .5) * 34.; float sn = smoothstep(ln, ln + 46., wp.y) * smoothstep(.62, .34, steep + (mac2 - .5) * .12); sn = max(sn * .97, 0.); col = mix(col, vec3(.70, .76, .86) * (.9 + .2 * mac2), sn); ro = mix(ro, .62, sn); wn = normalize(mix(wn, N, sn * .7)); }
+      diffuseColor.rgb = col; gN = wn; gR = ro; }`,
     rough: 'roughnessFactor = clamp(gR, .2, 1.);', normal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   });
 }
@@ -65,7 +67,7 @@ export async function farTerrain(route: Route, mat: THREE.Material, scale: numbe
   for (let tx = x0; tx < x1; tx += T) for (let tz = z0; tz < z1; tz += T) {
     let d = 1e9; for (const [a, b] of cs) { const dx = Math.max(tx - a, 0, a - tx - T), dz = Math.max(tz - b, 0, b - tz - T); d = Math.min(d, dx * dx + dz * dz); } d = Math.sqrt(d); if (d > M) continue;
     const cell = d < 60 ? 10.24 * (scale > 0.8 ? 1 : 1.6) : d < 500 ? 21.333 : d < 1300 ? 42.667 : 85.333; const n = Math.round(T / cell), w = n + 3, st = T / n;
-    const P = new Float32Array(w * w * 3), S = new Float32Array(w * w * 4), L = new Float32Array(w * w); let low = true;
+    route.focus(tx + T / 2, tz + T / 2, 1900); const P = new Float32Array(w * w * 3), S = new Float32Array(w * w * 4), L = new Float32Array(w * w); let low = true;
     for (let i = 0; i < w; i++) for (let j = 0; j < w; j++) {
       const q = i * w + j; const ii = Math.min(Math.max(i - 1, 0), n), jj = Math.min(Math.max(j - 1, 0), n), x = tx + ii * st, z = tz + jj * st; const skirt = ii !== i - 1 || jj !== j - 1;
       let y = route.far(x, z); const inf = route.lastInfo(); const al = Math.abs(inf.l); L[q] = al; if (al < 56) y -= 1.1;

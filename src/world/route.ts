@@ -5,7 +5,7 @@ export const DS = 2;            // metres between centreline samples
 export const HALF = 4.3;        // paved half width
 export const LANE = 1.85;       // lane centre offset
 export const LAKE_Y = 0;
-const ENV_KEYS: (keyof Env)[] = ['cliff', 'lake', 'slopeR', 'treeR', 'treeL', 'autumn', 'conifer', 'canopy', 'flat', 'bench'];
+const ENV_KEYS: (keyof Env)[] = ['cliff', 'lake', 'slopeR', 'treeR', 'treeL', 'autumn', 'conifer', 'canopy', 'flat', 'bench', 'vine'];
 
 export interface Built { s0: number; s1: number; kind: 'tunnel' | 'viaduct' | 'arch' | 'village' }
 export interface StageInfo { id: string; name: string; to: string; tagline: string; s0: number; s1: number }
@@ -180,11 +180,13 @@ export class Route {
   /** Is s on a bridge span, clear of its abutments? */
   onBridge(s: number) { return this.gorge(s) > 1.5; }
   /** Terrain (what you see from outside): tunnels are covered, gorges are open. */
-  private info = { s: 0, l: 0, d: 0 };
+  private info = { s: 0, l: 0, d: 0 }; private near: Int32Array | null = null;
+  /** Limits far() to the stretch of road that matters around a point. Call before sampling a tile. */
+  focus(x: number, z: number, r: number) { const c = this.coarse, n = this.nc, D = new Float32Array(n); let m = 1e9; for (let i = 0; i < n; i++) { D[i] = Math.hypot(x - c[i * 3], z - c[i * 3 + 1]); if (D[i] < m) m = D[i]; } const L: number[] = []; for (let i = 0; i < n; i++) if (D[i] < m + r) L.push(i); this.near = Int32Array.from(L); }
   far(x: number, z: number) {
-    const c = this.coarse, n = this.nc; let best = 1e18, bi = 0, w = 0, yy = 0, cl = 0, lk = 0, sl = 0, fl = 0, be = 0; const E = this.env;
-    for (let i = 0; i < n; i++) {
-      const dx = x - c[i * 3], dz = z - c[i * 3 + 1], d2 = dx * dx + dz * dz; if (d2 < best) { best = d2; bi = i; }
+    const c = this.coarse, N = this.near, n = N ? N.length : this.nc; let best = 1e18, bi = 0, w = 0, yy = 0, cl = 0, lk = 0, sl = 0, fl = 0, be = 0; const E = this.env;
+    for (let u = 0; u < n; u++) {
+      const i = N ? N[u] : u, dx = x - c[i * 3], dz = z - c[i * 3 + 1], d2 = dx * dx + dz * dz; if (d2 < best) { best = d2; bi = i; }
       const q = 1 / (d2 + 400), ww = q * q * q, j = c[i * 3 + 2]; w += ww; yy += ww * this.y[j]; cl += ww * E.cliff[j]; lk += ww * E.lake[j]; sl += ww * E.slopeR[j]; fl += ww * E.flat[j]; be += ww * E.bench[j];
     }
     const idx = c[bi * 3 + 2]; let s = idx * DS, l: number;

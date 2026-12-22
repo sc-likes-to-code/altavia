@@ -78,7 +78,7 @@ function table(b: Build, r: () => number, umb: C3 | null) {
 }
 
 export function village(route: Route, s0: number, s1: number, mats: Mats, lite = false) {
-  const G = new THREE.Group(), r = rng(4242), o = { x: 0, y: 0, z: 0 }; const seg = 96; const bs = new Map<number, Build>(); const B = (s: number) => { const k = Math.floor((s - s0) / seg); let b = bs.get(k); if (!b) bs.set(k, b = new Build()); return b; };
+  const G = new THREE.Group(), r = rng(4242 + (s0 > 9000 ? 91 : 0)), o = { x: 0, y: 0, z: 0 }; const seg = 96; const bs = new Map<number, Build>(); const B = (s: number) => { const k = Math.floor((s - s0) / seg); let b = bs.get(k); if (!b) bs.set(k, b = new Build()); return b; };
   const place = (s: number, l: number, f: (b: Build) => void, face = 0, sink = 0) => { const b = B(s); route.pos(s, 0, o); const h = route.heading(s); b.at(o.x + Math.cos(h) * l, route.roadY(s) + 0.12 - sink, o.z + Math.sin(h) * l, -h + face); b.tint = [1, 1, 1]; f(b); b.pop(); };
   const sq0 = s0 + (s1 - s0) * 0.45, sq1 = sq0 + 62;                 // the piazza, on the right
   // pavements, kerbs and the square
@@ -101,5 +101,11 @@ export function village(route: Route, s0: number, s1: number, mats: Mats, lite =
   // festoon lights over the street
   for (let s = s0 + 44; s < s1 - 40; s += 34) { const b = B(s); route.pos(s, 0, o); const h = route.heading(s); b.at(o.x, route.roadY(s), o.z, -h); const n = 18; for (let i = 0; i < n; i++) { const f = (k: number): C3 => { const x = -9 + 18 * k / n; return [x, 6.9 - 1.25 * (1 - (x / 9) ** 2), 0]; }; const a = f(i), c = f(i + 1); b.tint = [1, 1, 1]; b.quad('iron', [a[0], a[1] - 0.012, 0], [c[0], c[1] - 0.012, 0], [c[0], c[1] + 0.012, 0], [a[0], a[1] + 0.012, 0]); b.quad('iron', [c[0], c[1] - 0.012, 0], [a[0], a[1] - 0.012, 0], [a[0], a[1] + 0.012, 0], [c[0], c[1] + 0.012, 0]); b.tint = [1, 0.95, 0.85]; b.lathe('glow', a[0], a[1] - 0.15, 0, [[0, 0], [0.05, 0.04], [0.045, 0.1], [0.02, 0.14]], 6); } b.pop(); }
   for (const b of bs.values()) G.add(b.meshes(mats)); return G;
+}
+/** A farmhouse with a barn beside the vineyards. */
+export function farm(route: Route, s: number, l: number, mats: Mats, seed: number) {
+  const b = new Build(), r = rng(seed * 31 + 5), o = { x: 0, y: 0, z: 0 }; route.pos(s, l, o); const h = route.heading(s), y = o.y + 0.5; b.at(o.x, y, o.z, -h + (l > 0 ? -Math.PI / 2 : Math.PI / 2) + (r() - 0.5) * 0.5);
+  b.tint = [1, 1, 1]; b.box('stonewall', 0, -5, 0, 14.6, 5.05, 12.4); b.box('ashlar', 0, 0.02, 0, 15, 0.08, 12.8, ''); house(b, 11, 8.5, 2, r, { lite: true }); b.push(new THREE.Matrix4().makeTranslation(12.5, -0.4, -1.5)); b.box('stonewall', 0, -5, 0, 9.4, 5.1, 7.4); house(b, 8, 6.6, 1, r, { lite: true }); b.pop();
+  b.tint = [0.42, 0.25, 0.13]; for (let i = 0; i < 5; i++) b.lathe('wood', -6.2 + (i % 3) * 0.95, 0.1, 5.4 + (i / 3 | 0) * 0.9, [[0.3, 0], [0.4, 0.35], [0.42, 0.5], [0.4, 0.65], [0.3, 1], [0.27, 0.97], [0, 0.97]], 12); b.pop(); return b.meshes(mats);
 }
 export { clamp };
