@@ -1,10 +1,11 @@
 import { clamp, damp, lerp, smooth, TAU, wrapPi } from '../core/math';
 import { HALF, Route } from '../world/route';
+import { touch, Touch } from '../world/solids';
 import { Build, CarSpec, torqueAt } from './specs';
 
 export interface Controls { steer: number; throttle: number; brake: number; hand: number; up?: boolean; down?: boolean }
 export interface Aids { abs: boolean; tcs: boolean; esc: boolean; assist: number; auto: boolean; mode: 'comfort' | 'tour' | 'sport' | 'track' }
-export interface Impact { kind: 'wall' | 'car'; v: number; side: number; front: number; x: number; z: number }
+export interface Impact { kind: 'wall' | 'car' | 'post' | 'prop' | 'bank'; v: number; side: number; front: number; x: number; z: number }
 const G = 9.81, RHO = 1.2;
 /** Tyre force shape: rises to 1 at slip 1, then falls gently as the tyre slides. */
 const curve = (r: number) => r < 1 ? r * (1.52 - 0.04 * r - 0.48 * r * r * r) / 1.0 : 0.86 + 0.14 * Math.exp(-(r - 1) * 0.75);
@@ -86,7 +87,7 @@ export class Vehicle {
     const ax = Fu / m, ay = Fv / m; this.ax = damp(this.ax, ax + G * gu, 14, dt); this.ay = damp(this.ay, ay + G * gv, 14, dt); this.u += (ax + this.v * this.r) * dt; this.v += (ay - this.u * this.r) * dt; this.r += Mz / c.izz * dt;
     if (sp < 3.2) { const k = 1 - smooth(1.2, 3.2, sp), rk = this.u * Math.tan(this.steer) / L; this.r = lerp(this.r, rk, Math.min(1, k * dt * 25)); this.v = lerp(this.v, rk * b, Math.min(1, k * dt * 25)); }
     this.h = wrapPi(this.h + this.r * dt); const fx = Math.sin(this.h), fzz = -Math.cos(this.h); this.x += (fx * this.u - fzz * this.v) * dt; this.z += (fzz * this.u + fx * this.v) * dt; this.odo += sp * dt;
-    this.walls(dt);
+    this.walls(dt); this.objects(dt);
     // --- springs: pitch, roll and heave of the body over its wheels
     const S = c.stiff * (this.aids.mode === 'comfort' ? 0.75 : this.aids.mode === 'track' ? 1.35 : this.aids.mode === 'sport' ? 1.15 : 1), kP = 150 * S, dP = 15 * Math.sqrt(S), rough = Math.min(sp, 45) * (0.0055 + 0.03 * this.shoulder); const bump = Math.sin(this.odo * 1.9) * Math.sin(this.odo * 0.61 + 1) * rough, bump2 = Math.sin(this.odo * 2.7 + 2) * Math.sin(this.odo * 0.83) * rough;
     this.pv += (-kP * (this.pitch - this.ax * 0.0042 / S) - dP * this.pv + bump * 1.4) * dt; this.pitch += this.pv * dt; this.rv += (-kP * (this.roll - this.ay * 0.0052 / S) - dP * this.rv + bump2 * 1.8) * dt; this.roll += this.rv * dt;
@@ -96,17 +97,33 @@ export class Vehicle {
   /** Walls, parapets and guard rails: contact is tested at the four corners. */
   private walls(dt: number) {
     if (this.ghost) return; const c = this.c, hl = c.len / 2 - 0.12, hw = c.wid / 2; const lim = this.R.limits(this.s), rh = this.R.heading(this.s), dh = this.h - rh, ch = Math.cos(dh), sh = Math.sin(dh); if (Math.abs(this.l) + hl + 0.3 < Math.min(-lim[0], lim[1])) return;
-    let pen = 0, px = 0, py = 0, side = 0;
+    let pen = 0, px = 0, py = 0, side = 0; const soft = this.l > 0 && this.R.soft?.(this.s);
     for (const fx of [hl, -hl]) for (const fy of [-hw, hw]) { const l = this.l + fx * sh + fy * ch; if (l < lim[0] && lim[0] - l > pen) { pen = lim[0] - l; px = fx; py = fy; side = -1; } else if (l > lim[1] && l - lim[1] > pen) { pen = l - lim[1]; px = fx; py = fy; side = 1; } }
-    if (!pen) return; const nx = -side * Math.cos(rh), nz = -side * Math.sin(rh);        // wall normal, pointing back to the road
+    if (!pen) return; if (side > 0 && soft) { this.bank(pen, px, py, dt); if (pen < 0.75) return; pen -= 0.75; }
+    const nx = -side * Math.cos(rh), nz = -side * Math.sin(rh);        // wall normal, pointing back to the road
+    pen = Math.min(pen, 0.02 + this.speed * dt * 1.05);        // ease out of the wall, never teleport
     this.x += nx * pen; this.z += nz * pen; this.l -= side * pen; this.hit(nx, nz, px, py, 0, 0, Infinity, 'wall', dt, side);
+  }
+  /** The earth bank on the hill side: it gives a little, drags at the car and pushes it back. */
+  private bank(pen: number, px: number, py: number, dt: number) {
+    const rh = this.R.heading(this.s), dh = this.h - rh, ch = Math.cos(dh), sh = Math.sin(dh), out = this.u * sh + this.v * ch + this.r * (px * ch - py * sh); if (out > 2.2 && !this.dug) this.impacts.push({ kind: 'bank', v: out * 0.55, side: Math.sign(py), front: Math.sign(px), x: this.x + Math.sin(this.h) * px + Math.cos(this.h) * py, z: this.z - Math.cos(this.h) * px + Math.sin(this.h) * py }); this.dug = 0.4;
+    const a = (out > 0 ? out * 9 : out * 2) + pen * 70, k = a * dt; this.u -= k * sh; this.v -= k * ch; this.r -= k * (px * ch - py * sh) * 0.55 * this.mass / this.c.izz; const drag = Math.exp(-dt * (0.5 + pen * 1.6)); this.u *= drag; this.v *= drag; this.shoulder = Math.min(1, this.shoulder + dt * 10);
+  }
+  private dug = 0; private hitT: Touch = { nx: 0, nz: 0, pen: 0, px: 0, py: 0 };
+  /** Lamp posts, bollards, fountains and anything loose on the pavement. */
+  private objects(dt: number) {
+    this.dug = Math.max(0, this.dug - dt); const S = this.R.solids; if (this.ghost || !S?.count) return; const L = S.near(this.x, this.z), T = this.hitT; if (!L.length) return; const hl = this.c.len / 2 - 0.06, hw = this.c.wid / 2;
+    for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (!o || o.off || !touch(o, this.x, this.z, this.h, hl, hw, T)) continue;
+      if (o.kg === undefined) { this.x += T.nx * T.pen; this.z += T.nz * T.pen; this.hit(T.nx, T.nz, T.px, T.py, 0, 0, Infinity, o.box ? 'wall' : 'post', dt); this.r = clamp(this.r, -6, 6); }
+      else { const J = this.hit(T.nx, T.nz, T.px, T.py, o.vx ?? 0, o.vz ?? 0, o.kg, 'prop', dt); o.knock?.(-T.nx * J / o.kg, -T.nz * J / o.kg, this.speed); }
+    }
   }
   /** Impulse at body point (px forward, py right) along world normal n against something moving at (ovx, ovz). Returns the impulse. */
   hit(nx: number, nz: number, px: number, py: number, ovx: number, ovz: number, om: number, kind: Impact['kind'], dt: number, side = 0) {
     const fx = Math.sin(this.h), fz = -Math.cos(this.h), rx = -fz, rz = fx; const nu = nx * fx + nz * fz, nv = nx * rx + nz * rz; const ou = ovx * fx + ovz * fz, ov = ovx * rx + ovz * rz; const vu = this.u - this.r * py - ou, vv = this.v + this.r * px - ov, vn = vu * nu + vv * nv; if (vn >= 0) return 0;
-    const arm = px * nv - py * nu, im = 1 / this.mass + (om === Infinity ? 0 : 1 / om) + arm * arm / this.c.izz; const e = 0.12 + 0.18 * smooth(2, 9, -vn); const J = -(1 + e) * vn / im; const tu = -nv, tv = nu, vt = vu * tu + vv * tv, at = px * tv - py * tu, imt = 1 / this.mass + (om === Infinity ? 0 : 1 / om) + at * at / this.c.izz; const Jt = clamp(-vt / imt, -J * 0.32, J * 0.32) * (kind === 'wall' ? 1 : 0.6);
-    this.u += (nu * J + tu * Jt) / this.mass; this.v += (nv * J + tv * Jt) / this.mass; this.r += (arm * J * 0.75 + at * Jt * 0.4) / this.c.izz; const sp = -vn; this.scrape = Math.max(this.scrape, clamp(Math.abs(vt) / 25) * clamp(0.25 + sp)); this.scrapeSide = side || Math.sign(py);
-    if (sp > 0.9) { this.impacts.push({ kind, v: sp, side: Math.sign(py), front: Math.sign(px), x: this.x + fx * px + rx * py, z: this.z + fz * px + rz * py }); if (this.damageOn) { const d = Math.min(0.6, Math.max(0, sp - 2.2) * 0.028), D = this.dmg; if (d > 0) { if (Math.abs(nu) > 0.5 || Math.abs(px) > 1.4) { if (px > 0) D.front = Math.min(1, D.front + d); else D.rear = Math.min(1, D.rear + d); } if (py > 0) D.right = Math.min(1, D.right + d * 0.8); else D.left = Math.min(1, D.left + d * 0.8); if (px > 0) { D.engine = Math.min(1, D.engine + d * 0.4 * Math.abs(nu)); D.align = clamp(D.align + d * 0.5 * (py > 0 ? 1 : -1), -1, 1); } } } }
+    const arm = px * nv - py * nu, im = 1 / this.mass + (om === Infinity ? 0 : 1 / om) + arm * arm / this.c.izz; const e = 0.12 + 0.18 * smooth(2, 9, -vn); const J = -(1 + e) * vn / im; const tu = -nv, tv = nu, vt = vu * tu + vv * tv, at = px * tv - py * tu, imt = 1 / this.mass + (om === Infinity ? 0 : 1 / om) + at * at / this.c.izz; const Jt = clamp(-vt / imt, -J * 0.32, J * 0.32) * (kind === 'wall' || kind === 'post' ? 1 : 0.6);
+    this.u += (nu * J + tu * Jt) / this.mass; this.v += (nv * J + tv * Jt) / this.mass; this.r += (arm * J * 0.75 + at * Jt * 0.4) / this.c.izz; const sp = -vn; if (kind !== 'prop') this.scrape = Math.max(this.scrape, clamp(Math.abs(vt) / 25) * clamp(0.25 + sp)); const sp0 = sp * (om < 400 ? 0.1 + om / 600 : 1); this.scrapeSide = side || Math.sign(py);
+    if (sp > 0.9) { this.impacts.push({ kind, v: sp0, side: Math.sign(py), front: Math.sign(px), x: this.x + fx * px + rx * py, z: this.z + fz * px + rz * py }); if (this.damageOn) { const d = Math.min(0.6, Math.max(0, sp0 - 2.2) * 0.028), D = this.dmg; if (d > 0) { if (Math.abs(nu) > 0.5 || Math.abs(px) > 1.4) { if (px > 0) D.front = Math.min(1, D.front + d); else D.rear = Math.min(1, D.rear + d); } if (py > 0) D.right = Math.min(1, D.right + d * 0.8); else D.left = Math.min(1, D.left + d * 0.8); if (px > 0) { D.engine = Math.min(1, D.engine + d * 0.4 * Math.abs(nu)); D.align = clamp(D.align + d * 0.5 * (py > 0 ? 1 : -1), -1, 1); } } } }
     return J;
   }
   get vx() { return Math.sin(this.h) * this.u + Math.cos(this.h) * this.v; }

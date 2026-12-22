@@ -11,13 +11,14 @@ export const CAMS = ['Chase', 'Far chase', 'Bonnet', 'Bumper', 'Driver’s seat'
 export class CameraRig {
   mode = 0; private yaw = 0; private px = 0; private py = 0; private pz = 0; private init = true; private fov = 62; private shake = 0; private t = 0; private side = new THREE.Vector3(); private sideS = -1e9; private look = new THREE.Vector3(); private v = new THREE.Vector3(); private w = new THREE.Vector3(); crash = 0; private crashA = 0; orbit = { on: false, a: 0.6, h: 0.35, d: 5.4, ty: 0.55, f: 0, rx: 0, ry: 0 }; private kick = 0; private yp = 0; private q = new THREE.Quaternion();
   constructor(public cam: THREE.PerspectiveCamera, private R: Route) {}
+  private at = -1;
   reset() { this.init = true; this.crash = 0; this.sideS = -1e9; }
   bump(v: number) { this.shake = Math.min(1, this.shake + v); }
   get inside() { return !this.orbit.on && this.crash <= 0 && this.mode === 4; }
   get onBody() { return !this.orbit.on && this.crash <= 0 && this.mode >= 2 && this.mode <= 4; }
   startCrash() { this.crash = 2.4; this.crashA = 0; }
   update(v: Vehicle, m: CarModel, dt: number, look: { x: number; y: number }, back: boolean) {
-    const c = this.cam, S = settings, root = m.root.position, kmh = v.kmh; this.t += dt; if (!isFinite(root.x)) return; const still = S.reducedMotion;
+    this.at = v.s; const c = this.cam, S = settings, root = m.root.position, kmh = v.kmh; this.t += dt; if (!isFinite(root.x)) return; const still = S.reducedMotion;
     const base = S.fov; let fov = base; let near = 0.18; const lx = look.x, ly = look.y;
     if (this.orbit.on) { const o = this.orbit, a = o.a + v.h, ch = Math.cos(o.h), fx = root.x + Math.sin(v.h) * o.f, fz = root.z - Math.cos(v.h) * o.f; this.v.set(fx + Math.sin(a) * ch * o.d, root.y + o.ty + Math.sin(o.h) * o.d, fz - Math.cos(a) * ch * o.d); this.keep(this.v, 0.25, true); if (this.init) { c.position.copy(this.v); this.look.set(fx, root.y + o.ty, fz); } c.position.lerp(this.v, 1 - Math.exp(-5 * dt)); this.look.lerp(this.w.set(fx, root.y + o.ty, fz), 1 - Math.exp(-7 * dt)); c.lookAt(this.look); c.rotateX(-o.rx); c.rotateY(-o.ry); fov = 38; this.init = false; near = 0.06; this.yaw = v.h; }
     else if (this.crash > 0) { this.crash -= dt; this.crashA += dt * 0.35; const a = v.h + 2.2 + this.crashA; this.v.set(root.x + Math.sin(a) * 6, root.y + 1.5, root.z - Math.cos(a) * 6); this.keep(this.v, 0.5); c.position.lerp(this.v, 1 - Math.exp(-3 * dt)); c.lookAt(root.x, root.y + 0.6, root.z); fov = 48; if (this.crash <= 0) this.init = true; }
@@ -33,5 +34,6 @@ export class CameraRig {
     this.fov = damp(this.fov, fov, this.mode === 5 ? 6 : 5, dt); if (Math.abs(c.fov - this.fov) > 0.01 || c.near !== near) { c.fov = this.fov; c.near = near; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
   /** Keeps the camera on our side of walls, above ground and below tunnel roofs. */
-  private keep(p: THREE.Vector3, pad: number, loose = false) { const R = this.R, q = R.project(p.x, p.z), L = R.limits(q.s), tun = R.inside('tunnel', q.s, 1); const wide = loose && !tun ? 2.5 : 0, l = clamp(q.l, L[0] + pad - wide, L[1] - pad + wide); if (l !== q.l) { const h = R.heading(q.s); p.x += Math.cos(h) * (l - q.l); p.z += Math.sin(h) * (l - q.l); } const g = R.surface(q.s, l); p.y = Math.max(p.y, g + 0.28); if (tun) p.y = Math.min(p.y, g + 4.2); void lerp; }
+  private keep(p: THREE.Vector3, pad: number, loose = false) { const R = this.R, q = R.project(p.x, p.z, this.at), L = R.limits(q.s), tun = R.inside('tunnel', q.s, 1); const l = clamp(q.l, L[0] + pad, L[1] - pad + (loose && R.soft(q.s) ? 0.6 : 0)); if (loose) p.y += Math.min(1.4, Math.abs(l - q.l) * 0.24);      // no room to stand back: look from higher up instead
+    if (l !== q.l) { const h = R.heading(q.s); p.x += Math.cos(h) * (l - q.l); p.z += Math.sin(h) * (l - q.l); } const g = R.surface(q.s, l); p.y = Math.max(p.y, g + 0.28); for (const o of R.solids.near(p.x, p.z)) if (o.box && o.kg === undefined && R.solids.holds(o, p.x, p.z, 0.4)) { const b = o.box, s = Math.sin(b.h), c = Math.cos(b.h), dx = p.x - o.x, dz = p.z - o.z, a = dx * s - dz * c, e = dx * c + dz * s, ea = b.a + 0.4 - Math.abs(a), ee = b.b + 0.4 - Math.abs(e); if (ea < ee) { const k = ea * (a < 0 ? -1 : 1); p.x += s * k; p.z -= c * k; } else { const k = ee * (e < 0 ? -1 : 1); p.x += c * k; p.z += s * k; } } if (tun) p.y = Math.min(p.y, g + 4.2); void lerp; }
 }

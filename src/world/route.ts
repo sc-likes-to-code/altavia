@@ -1,4 +1,5 @@
 import { clamp, damp, fbm, lerp, noise, ridged, smooth, wrapPi } from '../core/math';
+import { Solids } from './solids';
 import { ELEVATION, ENV, Env, FEATURES, STAGES } from './routeData';
 
 export const DS = 2;            // metres between centreline samples
@@ -14,7 +15,7 @@ export class Route {
   n: number; length: number;
   x: Float32Array; y: Float32Array; z: Float32Array; h: Float32Array; k: Float32Array; bank: Float32Array;
   env: Record<keyof Env, Float32Array> = {} as any;
-  stages: StageInfo[] = []; built: Built[] = [];
+  stages: StageInfo[] = []; built: Built[] = []; solids = new Solids();
   private grid = new Map<number, number[]>(); private cell = 48;
   private coarse: Float32Array; private nc: number;
 
@@ -67,6 +68,8 @@ export class Route {
     }
     for (const f of FEATURES) { const st = this.stages.find(q => q.id === f.stage)!; this.built.push({ s0: Math.round(lerp(st.s0, st.s1, f.f0) / 4) * 4, s1: Math.round(lerp(st.s0, st.s1, f.f1) / 4) * 4, kind: f.kind }); }
 
+    // town streets are laid level from side to side, like their pavements
+    for (let i = 0; i < n; i++) for (const b of this.built) if (b.kind === 'village') this.bank[i] *= 1 - smooth(b.s0 - 60, b.s0 - 4, i * DS) * (1 - smooth(b.s1 + 4, b.s1 + 60, i * DS));
     for (let i = 0; i < n; i += 2) { const key = this.key(this.x[i], this.z[i]); let l = this.grid.get(key); if (!l) this.grid.set(key, l = []); l.push(i); }
     // Coarse samples (with straight run-outs at both ends) drive the far terrain.
     const step = 16, c: number[] = [];
@@ -102,7 +105,7 @@ export class Route {
     }
     if (hint < 0 || best > 900) {
       best = 1e18; const cx = Math.floor(x / this.cell), cz = Math.floor(z / this.cell);
-      for (let r = 0; r <= 1; r++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
         const l = this.grid.get((cx + a) * 73856093 + (cz + b) * 19349663); if (!l) continue;
         for (const i of l) { const dx = x - this.x[i], dz = z - this.z[i], d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
       }
@@ -114,14 +117,21 @@ export class Route {
     return { s: bi * DS + along / Math.max(0.3, 1 - kk * l), l };
   }
 
+  /** The open square of a village, on the right of the road. */
+  plaza(v: Built) { const a = v.s0 + (v.s1 - v.s0) * 0.45; return { a, b: a + 62 }; }
   /** Free width each side before something solid. */
   limits(s: number): [number, number] {
-    if (this.inside('tunnel', s, 2)) return [-5.15, 5.15];
+    const t = this.inside('tunnel', s, 14);
+    if (t) { const e = smooth(t.s0 - 14, t.s0 - 1, s) * (1 - smooth(t.s1 + 1, t.s1 + 14, s)); return [-lerp(5.24, 4.53, e), lerp(5.9, 4.53, e)]; }
     if (this.inside('viaduct', s, 4) || this.inside('arch', s, 4)) return [-5.2, 5.2];
     const v = this.inside('village', s, 0);
-    if (v) { const e = smooth(v.s0, v.s0 + 30, s) * (1 - smooth(v.s1 - 30, v.s1, s)); return [-lerp(5.35, 8.4, e), lerp(5.9, 8.4, e)]; }
-    return [-5.35, 5.9];
+    if (v) { const e = smooth(v.s0, v.s0 + 14, s) * (1 - smooth(v.s1 - 14, v.s1, s)), q = this.plaza(v); return [-lerp(5.24, 8.62, e), s > q.a - 3 && s < q.b + 3 ? 31.2 : lerp(5.9, 8.62, e)]; }
+    return [-5.24, 5.9];
   }
+  /** Where a stone wall holds up the hill (or keeps cars out of the vines) on the right. */
+  rightWall(s: number) { if (this.inside('tunnel', s, 6) || this.inside('arch', s, 8) || this.inside('viaduct', s, 8) || this.inside('village', s, 12)) return false; return (this.e('cliff', s) > 6.5 && noise(s / 90, 31) > -0.05) || this.e('vine', s) > 0.5; }
+  /** Is the right-hand edge an earth bank rather than masonry? */
+  soft(s: number) { return !this.rightWall(s) && !this.inside('tunnel', s, 14) && !this.inside('arch', s, 4) && !this.inside('viaduct', s, 4) && !this.inside('village', s, 0); }
 
   /** Height relative to the road for the natural slopes. d = metres outside the paved edge. */
   private natural(side: number, d: number, x: number, z: number, roadY: number, cliff: number, lake: number, slopeR: number, flat: number, bench: number) {
@@ -165,7 +175,7 @@ export class Route {
   surface(s: number, l: number) {
     const b = this.f(this.bank, s), y = this.f(this.y, s);
     const ll = clamp(l, -6, 6); let h = y + ll * b;
-    if (l > HALF && !this.inside('tunnel', s)) h += 0.12 * smooth(HALF, HALF + 0.35, l);
+    if (l > HALF && !this.inside('tunnel', s)) h += 0.12 * smooth(HALF, HALF + 0.35, l); else if (l < -HALF && this.inside('village', s)) h += 0.12 * smooth(HALF, HALF + 0.35, -l);
     return h;
   }
   /** Terrain height at road coordinates. */

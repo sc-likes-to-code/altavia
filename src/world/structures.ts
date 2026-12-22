@@ -63,7 +63,7 @@ function patchUV(b: any, uv: number[][]) { const q = b.get('sign'); const k = q.
 
 /* ---------------- roadside furniture, per chunk ---------------- */
 export function leftStyle(route: Route, s: number): 'none' | 'steel' | 'wall' { if (route.inside('tunnel', s, 3) || route.inside('arch', s, 1) || route.inside('viaduct', s, 1) || route.inside('village', s, 2)) return 'none'; return noise(s / 260, 71) > 0.02 ? 'wall' : 'steel'; }
-export function rightStyle(route: Route, s: number): 'none' | 'wall' { if (route.inside('tunnel', s, 6) || route.inside('arch', s, 8) || route.inside('viaduct', s, 8) || route.inside('village', s, 12)) return 'none'; return route.e('cliff', s) > 6.5 && noise(s / 90, 31) > -0.05 ? 'wall' : 'none'; }
+export function rightStyle(route: Route, s: number): 'none' | 'wall' { return route.rightWall(s) ? 'wall' : 'none'; }
 const P2: [number, number][] = [[-5.37, 0.4], [-5.3, 0.45], [-5.3, 0.52], [-5.38, 0.57], [-5.38, 0.61], [-5.3, 0.66], [-5.3, 0.73], [-5.37, 0.78]];
 
 export function roadside(route: Route, s0: number, s1: number, mats: Mats): THREE.Group {
@@ -78,11 +78,11 @@ export function roadside(route: Route, s0: number, s1: number, mats: Mats): THRE
   // concrete drain on the hill side
   for (const [a, e] of runs(s => route.inside('tunnel', s, 0) || route.inside('village', s, 1) || route.inside('arch', s, 2) || route.inside('viaduct', s, 2) ? 'none' : 'k')) add(sweep(route, a, e, 3, [[5.12, -0.12], [5.12, 0.13], [5.0, 0.14], [4.86, 0.0], [4.5, -0.03], [4.28, 0.012], [4.28, -0.2]]), 'concrete', false);
   // posts, chevrons, signs
-  for (let s = Math.ceil(s0 / 32) * 32; s < s1; s += 32) if (rightStyle(route, s) === 'none' && !route.inside('tunnel', s, 4) && !route.inside('village', s, 6) && !route.inside('arch', s, 4) && !route.inside('viaduct', s, 4)) place(s, 5.45, () => { b.tint = [0.9, 0.9, 0.88]; b.box('paint', 0, -0.2, 0, 0.1, 1.15, 0.07); b.tint = [0.04, 0.04, 0.04]; b.box('paint', 0, 0.68, 0, 0.106, 0.2, 0.076); b.tint = [1, 0.32, 0.05]; b.box('reflect', 0, 0.74, 0.04, 0.05, 0.09, 0.01, ''); });
+  for (let s = Math.ceil(s0 / 32) * 32; s < s1; s += 32) if (rightStyle(route, s) === 'none' && !route.inside('tunnel', s, 4) && !route.inside('village', s, 6) && !route.inside('arch', s, 4) && !route.inside('viaduct', s, 4)) { /* marker posts can be knocked over, so they live in props.ts */ }
   const post = (h: number) => { b.tint = [0.75, 0.76, 0.78]; b.lathe('steel', 0, -0.4, -0.05, [[0.035, 0], [0.035, h + 0.4]], 6); };
   for (let s = Math.ceil(s0 / 12) * 12; s < s1; s += 12) { const k = route.curv(s); if (Math.abs(k) > 0.0052 && Math.abs(route.curv(s - 60)) > 0.0008) { if (route.inside('tunnel', s, 4) || route.inside('village', s, 4) || route.inside('arch', s, 4) || route.inside('viaduct', s, 4)) continue; const side = k > 0 ? -1 : 1; if (Math.round(s / 12) % 2) continue; place(s, side < 0 ? -6.25 : 7.05, () => { post(1.75); sign(b, k > 0 ? 'right' : 'left', 0, 1.45, 0, 0, 'rect', 0.62, 0.62); }); } }
   for (const st of route.stages) {
-    const at = (s: number, l: number, h: number, f: () => void) => { if (s >= s0 && s < s1) place(s, l, () => { post(h); f(); }); };
+    const at = (s: number, l: number, h: number, f: () => void) => { if (s >= s0 && s < s1 && !route.inside('village', s, 4)) place(s, l, () => { post(h); f(); }); };
     at(st.s0 + 60, 6.9, 2.5, () => sign(b, 'km', 0, 2.2, 0, 0, 'rect', 1.3, 0.6)); at(st.s0 + 230, 6.9, 2.6, () => sign(b, 's90', 0, 2.3, 0, 0, 'round', 0.72)); at(st.s0 + 420, 6.9, 2.6, () => sign(b, 'bend', 0, 2.3, 0, 0, 'tri', 0.9)); at(st.s0 + 1100, 6.9, 2.6, () => sign(b, st.id === 'bosco' || st.id === 'passo' ? 'deer' : 'rocks', 0, 2.3, 0, 0, 'tri', 0.9));
     if (st.id === 'passo') at(st.s0 + (st.s1 - st.s0) * 0.78, 6.9, 2.9, () => sign(b, 'pass', 0, 2.3, 0, 0, 'rect', 2.0, 0.92));
   }

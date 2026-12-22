@@ -33,7 +33,7 @@ export class UI implements UIHooks {
 
   // ---- hooks used by the game
   toast(t: string, k = 'info') { const e = h(`div.toast.${k}`, null, t); while (this.msg.children.length > 1) this.msg.firstChild!.remove(); this.msg.append(e); setTimeout(() => e.remove(), 2300); }
-  sign(t: string, sub: string) { this.big.replaceChildren(t, h('small', null, sub)); this.big.classList.add('on'); clearTimeout(this.signT); this.signT = setTimeout(() => this.big.classList.remove('on'), 3400) as any; }
+  sign(t: string, sub: string) { this.big.replaceChildren(t, h('small', null, sub)); this.big.classList.add('on'); document.body.classList.add('signed'); clearTimeout(this.signT); this.signT = setTimeout(() => { this.big.classList.remove('on'); document.body.classList.remove('signed'); }, 3400) as any; }
   count(n: number | null) { this.cnt.textContent = n === null ? '' : n ? String(n) : 'Via!'; this.cnt.classList.toggle('go', n === 0); if (n !== null) this.big.classList.remove('on'); }
   split(t: string, d: number | null) { this.toast(d === null ? `Split ${t}` : `Split ${t}  ${fmt(d, true)}`, d === null ? 'info' : d <= 0 ? 'good' : 'bad'); }
   fade(on: boolean) { document.getElementById('fade')!.classList.toggle('on', on); return new Promise<void>(r => setTimeout(r, on ? 290 : 60)); }
@@ -44,7 +44,7 @@ export class UI implements UIHooks {
   private title() {
     const G = this.G, sg = (t: string, sub: string, ic: string, f: () => void, cls = '', first = false) => h(`button.sign${cls}`, { onclick: f, type: 'button', 'data-first': first || null }, h('span', null, t, sub ? h('small', null, sub) : null), icon(ic)); const st = G.world.route.stageAt(G.v.s), far = G.dist > 400;
     this.scr.title.replaceChildren(h('div.menu', null, h('div.word', null, 'ALTAVIA'), h('p.lead', null, 'Twenty-five kilometres of mountain road, from the lake to the snow and back. Take it gently or take it seriously.'), sg('Drive', far ? `Carry on from ${st.name}` : 'The whole road, with traffic and changing light', 'go', () => this.stages('journey'), '', true), sg('Road race', 'Against rivals who know the road', 'go', () => this.stages('race')), sg('Time trial', 'Alone with your best run', 'go', () => this.stages('trial')), sg(G.friend ? `With ${G.friend.name}` : 'Drive with a friend', G.friend ? 'You are connected' : 'Two cars, one road, any two devices', 'go', () => this.friend()), h('div.two', null, sg('Garage', '', 'go', () => G.toGarage(), '.brown'), sg('Settings', '', 'go', () => this.settings(), '.white'))),
-      h('p.hint', null, isTouch ? 'Turn your phone sideways for the widest view' : 'W A S D or arrow keys to drive, C for camera, Esc to pause'));
+      h('p.hint', null, isTouch ? 'Left thumb steers, right thumb drives' : 'W A S D or arrow keys to drive, C for camera, Esc to pause'));
   }
   // ---- driving with a friend
   link() { const n = this.name; n.classList.toggle('on', false); if (this.open === 'friend') this.friend(); else if (this.G.screen === 'title' && !this.open) this.title(); }
