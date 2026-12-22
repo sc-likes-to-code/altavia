@@ -17,7 +17,7 @@ export interface Settings {
   master: number; engine: number; ambience: number; music: number; camera: number; reducedMotion: boolean; camShake: number; car: number; builds: Record<string, any>; keys: Record<string, string>;
 }
 export const DEFAULTS: Settings = {
-  quality: 'auto', dynamicRes: true, fpsCap: 0, showFps: false, motionBlur: 0.45, bloom: true, brightness: 1, fov: 62,
+  quality: 'auto', dynamicRes: true, fpsCap: 0, showFps: false, motionBlur: 0.22, bloom: true, brightness: 1, fov: 62,
   time: 'afterrain', weather: 'clear', journey: true, traffic: 1,
   units: 'kmh', hud: 'full', mapRotate: true,
   steerMode: 'slider', swapSides: false, controlSize: 1, controlOpacity: 0.9, steerSens: 1, vibration: true, autoThrottle: false,

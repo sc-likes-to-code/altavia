@@ -1,1 +1,20 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#111}canvas{width:100%;height:100%;display:block}</style></head><body><canvas></canvas><script type="module" src="/src/main.ts"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ALTAVIA: an alpine driving game</title>
+<meta name="description" content="Drive a lakeside mountain road in three hand-built cars. Free journey, time trials with a ghost, road races, a garage and a photo mode, in your browser on phone or PC.">
+<meta name="theme-color" content="#0d1214">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="ui"></div>
+<div id="fade" class="on"></div>
+<div id="ctxlost" hidden><p>The graphics device was reset.</p><button onclick="location.reload()">Reload the game</button></div>
+<noscript>ALTAVIA needs JavaScript and WebGL 2.</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

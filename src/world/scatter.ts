@@ -105,12 +105,13 @@ export class Scatter {
   }
 
   /** Refills instance pools around the camera. Cheap enough to run every few metres. */
+  rear = false;
   update(cam: THREE.Camera, chunks: Iterable<Placed>, force = false) {
     const cp = cam.position, d = cam.getWorldDirection(new THREE.Vector3()), yaw = Math.atan2(d.x, d.z); let dy = Math.abs(yaw - this.lastYaw); if (dy > Math.PI) dy = TAU - dy;
     if (!force && cp.distanceToSquared(this.last) < 36 && dy < 0.12) return; this.last.copy(cp); this.lastYaw = yaw;
     const K = this.kinds, draw = this.q.draw, dn = 0.55 + 0.45 * draw; const a = new Int32Array(K.length), b = new Int32Array(K.length); const hl = Math.hypot(d.x, d.z) || 1, dx0 = d.x / hl, dz0 = d.z / hl;
     for (const ch of chunks) for (let i = 0; i < ch.n; i++) {
-      const o = i * 16, x = ch.m[o + 12] - cp.x, y = ch.m[o + 13] - cp.y, z = ch.m[o + 14] - cp.z, t = ch.type[i], k = K[t]; const D = Math.sqrt(x * x + y * y + z * z), fw = x * dx0 + z * dz0; if (fw < -22 && D > 24) continue; if (D > 60 && fw < D * 0.35) continue;
+      const o = i * 16, x = ch.m[o + 12] - cp.x, y = ch.m[o + 13] - cp.y, z = ch.m[o + 14] - cp.z, t = ch.type[i], k = K[t]; const D = Math.sqrt(x * x + y * y + z * z), fw = x * dx0 + z * dz0; if (!(this.rear && fw < -D * 0.6 && D < 150)) { if (fw < -22 && D > 24) continue; if (D > 60 && fw < D * 0.35) continue; }
       const near = k.near * dn, far = k.far * draw; let L = k.lod0, n = a; if (D > near) { if (!k.lod1.length || D > far) continue; L = k.lod1; n = b; } let idx = n[t]; if (idx >= L[0].instanceMatrix.count) continue; n[t]++;
       for (const im of L) { (im.instanceMatrix.array as Float32Array).set(ch.m.subarray(o, o + 16), idx * 16); (im.instanceColor!.array as Float32Array).set(ch.c.subarray(i * 3, i * 3 + 3), idx * 3); }
     }

@@ -1,0 +1,39 @@
+import { clamp, damp, smooth } from '../core/math';
+import { isTouch, settings } from '../core/settings';
+import type { Controls } from '../car/physics';
+
+export type Action = 'camera' | 'reset' | 'pause' | 'lights' | 'horn' | 'cruise' | 'map' | 'photo' | 'mirror' | 'up' | 'down' | 'gearbox' | 'mode' | 'back' | 'hud' | 'music';
+export const DEFAULT_KEYS: Record<string, string> = { throttle: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', hand: 'Space', up: 'KeyE', down: 'KeyQ', camera: 'KeyC', back: 'KeyB', reset: 'KeyR', lights: 'KeyL', horn: 'KeyH', cruise: 'KeyK', mode: 'KeyT', gearbox: 'KeyG', map: 'KeyM', mirror: 'KeyV', photo: 'KeyP', music: 'KeyN', hud: 'KeyU', pause: 'Escape' };
+export const KEY_LABEL: Record<string, string> = { throttle: 'Accelerate', brake: 'Brake / reverse', left: 'Steer left', right: 'Steer right', hand: 'Handbrake', up: 'Gear up', down: 'Gear down', camera: 'Change camera', back: 'Look back', reset: 'Return to road', lights: 'Headlights', horn: 'Horn', cruise: 'Cruise', mode: 'Drive mode', gearbox: 'Auto / manual', map: 'Route map', mirror: 'Mirror', photo: 'Photo mode', music: 'Next track', hud: 'Hide display', pause: 'Pause' };
+export const keyOf = (a: string) => settings.keys[a] || DEFAULT_KEYS[a];
+export const keyName = (c: string) => c.replace(/^Key|^Digit/, '').replace('Arrow', '').replace('Escape', 'Esc');
+const ALT: Record<string, string> = { ArrowUp: 'throttle', ArrowDown: 'brake', ArrowLeft: 'left', ArrowRight: 'right', ShiftLeft: 'up', ControlLeft: 'down' };
+
+export class Input {
+  c: Controls = { steer: 0, throttle: 0, brake: 0, hand: 0, up: false, down: false }; look = { x: 0, y: 0, t: 0 }; back = false; horn = false; device: 'keys' | 'pad' | 'touch' = isTouch ? 'touch' : 'keys'; enabled = true; capture: ((code: string) => void) | null = null;
+  touch = { steer: 0, throttle: 0, brake: 0, hand: 0, up: false, down: false, horn: false, back: false }; tilt = 0; private tiltZero = 0; tiltOn = false; private down = new Set<string>(); private ks = 0; private kt = 0; private kb = 0; private pad: Record<number, boolean> = {}; on: (a: Action) => void = () => {};
+  constructor(el: HTMLElement) {
+    addEventListener('keydown', e => { if (this.capture) { e.preventDefault(); const f = this.capture; this.capture = null; f(e.code); return; } if ((e.target as HTMLElement)?.tagName === 'INPUT') return; const a = this.act(e.code); if (!a) return; if (this.enabled || a === 'pause') { if (/^Arrow|Space/.test(e.code)) e.preventDefault(); } if (e.repeat) return; this.device = 'keys'; this.down.add(a); if (!['throttle', 'brake', 'left', 'right', 'hand', 'horn', 'back', 'up', 'down'].includes(a)) this.on(a as Action); });
+    addEventListener('keyup', e => { const a = this.act(e.code); if (a) this.down.delete(a); }); addEventListener('blur', () => this.clear()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.clear(); this.on('pause'); } });
+    // drag the view with a mouse or a free finger
+    let id = -1, px = 0, py = 0; el.addEventListener('pointerdown', e => { if (id >= 0) return; id = e.pointerId; px = e.clientX; py = e.clientY; try { el.setPointerCapture(id); } catch { /* pointer already gone */ } }); el.addEventListener('pointermove', e => { if (e.pointerId !== id) return; this.look.x += (e.clientX - px) * 0.0055; this.look.y = clamp(this.look.y + (e.clientY - py) * 0.004, -0.5, 0.9); this.look.t = 1.6; px = e.clientX; py = e.clientY; }); const end = (e: PointerEvent) => { if (e.pointerId === id) id = -1; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    addEventListener('deviceorientation', e => { if (e.beta == null || e.gamma == null) return; const a = (screen.orientation?.angle ?? (window as any).orientation ?? 0) as number; const t = a === 90 ? e.beta : a === 270 || a === -90 ? -e.beta : a === 180 ? -e.gamma : e.gamma; this.tilt = t; this.tiltOn = true; });
+  }
+  private act(code: string) { for (const k in DEFAULT_KEYS) if (keyOf(k) === code) return k; return ALT[code]; }
+  clear() { this.down.clear(); Object.assign(this.touch, { steer: 0, throttle: 0, brake: 0, hand: 0, up: false, down: false, horn: false, back: false }); }
+  centreTilt() { this.tiltZero = this.tilt; }
+  async askTilt() { const D = (window as any).DeviceOrientationEvent; try { if (D?.requestPermission) return (await D.requestPermission()) === 'granted'; return !!D; } catch { return false; } }
+  update(dt: number, kmh: number) {
+    const d = this.down, T = this.touch, o = this.c, S = settings.steerSens; const dir = (d.has('right') ? 1 : 0) - (d.has('left') ? 1 : 0);
+    // keys ramp like a hand on a wheel: quicker back to centre, slower at speed
+    const sp = 1 - 0.55 * smooth(40, 200, kmh); if (dir) { const flip = this.ks * dir < 0; this.ks = clamp(this.ks + dir * dt * (flip ? 7 : 3.1) * sp * S, -1, 1); } else this.ks = damp(this.ks, 0, 8.5, dt); if (Math.abs(this.ks) < 0.002) this.ks = 0; this.kt = damp(this.kt, d.has('throttle') ? 1 : 0, d.has('throttle') ? 7 : 14, dt); this.kb = damp(this.kb, d.has('brake') ? 1 : 0, d.has('brake') ? 7 : 16, dt); if (this.kt < 0.01) this.kt = 0; if (this.kb < 0.01) this.kb = 0;
+    let st = this.ks, th = this.kt, br = this.kb, hb = d.has('hand') ? 1 : 0, up = d.has('up'), dn = d.has('down'); this.horn = d.has('horn') || T.horn; this.back = d.has('back') || T.back;
+    let tst = T.steer; if (this.device === 'touch' && settings.steerMode === 'tilt' && this.tiltOn) { const v = clamp((this.tilt - this.tiltZero) / (26 / S), -1, 1); tst = Math.sign(v) * Math.pow(Math.max(0, Math.abs(v) - 0.04), 1.15); }
+    if (this.device === 'touch') { st = Math.abs(st) > Math.abs(tst) ? st : clamp(tst, -1, 1); if (settings.autoThrottle && this.enabled) th = Math.max(th, T.brake > 0.05 ? 0 : 0.85); } th = Math.max(th, T.throttle); br = Math.max(br, T.brake); hb = Math.max(hb, T.hand); up ||= T.up; dn ||= T.down;
+    const gp = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.buttons.length > 7);
+    if (gp) { const ax = gp.axes[0] || 0, b = (i: number) => gp.buttons[i]?.value || 0, dz = 0.09, v = Math.abs(ax) < dz ? 0 : (ax - Math.sign(ax) * dz) / (1 - dz), any = Math.abs(v) > 0.1 || b(7) > 0.1 || b(6) > 0.1 || gp.buttons.some(q => q.pressed); if (any) this.device = 'pad'; if (this.device === 'pad') { st = Math.sign(v) * Math.pow(Math.abs(v), 1.55); th = Math.max(th, b(7)); br = Math.max(br, b(6)); hb = Math.max(hb, b(0)); up ||= b(5) > 0.5; dn ||= b(4) > 0.5; this.horn ||= b(10) > 0.5; this.back ||= b(11) > 0.5; const lx = gp.axes[2] || 0, ly = gp.axes[3] || 0; if (Math.hypot(lx, ly) > 0.2) { this.look.x += lx * dt * 2.6; this.look.y = clamp(this.look.y - ly * dt * 1.6, -0.5, 0.9); this.look.t = 0.8; } } const once = (i: number, a: Action) => { const p = b(i) > 0.5; if (p && !this.pad[i]) this.on(a); this.pad[i] = p; }; once(3, 'camera'); once(1, 'reset'); once(2, 'cruise'); once(9, 'pause'); once(8, 'map'); once(12, 'lights'); once(13, 'mirror'); once(14, 'mode'); once(15, 'gearbox'); }
+    if (!this.enabled) { o.steer = o.throttle = o.brake = o.hand = 0; o.up = o.down = false; } else { o.steer = st; o.throttle = th; o.brake = br; o.hand = hb; o.up = up; o.down = dn; }
+    this.look.t -= dt; if (this.look.t < 0) { this.look.x = damp(this.look.x, 0, 4, dt); this.look.y = damp(this.look.y, 0, 4, dt); } return o;
+  }
+  rumble(strong: number, weak: number, ms: number) { if (this.device === 'pad') { const gp = [...(navigator.getGamepads?.() || [])].find(g => g?.vibrationActuator); (gp as any)?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: clamp(strong), weakMagnitude: clamp(weak) }).catch(() => {}); } else if (this.device === 'touch' && settings.vibration && strong > 0.15) navigator.vibrate?.(Math.round(ms * 0.35)); }
+}
