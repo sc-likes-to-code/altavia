@@ -26,7 +26,7 @@ class Mover extends Vehicle {
 export class Traffic {
   cars: Mover[] = []; private pool: Mover[] = []; density = 1; group = new THREE.Group(); enabled = true; near: { pass: number; miss: number } = { pass: 0, miss: 0 }; private seen = new Set<Mover>();
   constructor(private R: Route, private rich: number) {}
-  async load(n: number) { for (let i = 0; i < n; i++) { const k = KINDS[[0, 1, 0, 2, 1][i % 5]], v = new Mover(k.spec, this.R), m = new CarModel(k.spec, this.rich); await m.load(this.rich ? [0, 1] : [1]); m.dress({ ...stock(k.spec), paint: k.paints[(i * 7 + 2) % k.paints.length], finish: i % 3 ? 'gloss' : 'metallic', plate: `${k.plates} ${(i * 7919 + 3407) % 9000 + 1000}` }); m.u.uDirt.value = 0.12; m.root.visible = false; v.model = m; this.group.add(m.root); this.pool.push(v); } }
+  async load(n: number) { for (let i = 0; i < n; i++) { const k = KINDS[[0, 1, 0, 2, 1][i % 5]], v = new Mover(k.spec, this.R), m = new CarModel(k.spec, this.rich); await m.load(this.rich ? [0, 1] : [1]); m.dress({ ...stock(k.spec), paint: k.paints[(i * 7 + 2) % k.paints.length], finish: i % 3 ? 'gloss' : 'metallic', plate: `${k.plates} ${(i * 7919 + 3407) % 9000 + 1000}` }); m.u.uDirt.value = 0.12; m.root.visible = false; m.makeFar(); v.model = m; this.group.add(m.root); this.pool.push(v); } }
   clear() { for (const c of this.cars) { c.model.root.visible = false; this.pool.push(c); } this.cars.length = 0; }
   private spawn(s: number, dir: number) { const i = (Math.random() * this.pool.length) | 0, v = this.pool.splice(i, 1)[0]; if (!v) return; v.start(s, dir, (v.c.id === 'van' ? 15 : 17) + Math.random() * 5); v.model.root.visible = true; this.cars.push(v); }
   /** Fills the road around the player and keeps everyone apart. others: player and rivals. */
@@ -36,7 +36,7 @@ export class Traffic {
     for (const c of this.cars) {
       let gap = 1e3, gv = 0; const chk = (o: Vehicle) => { if (o === c) return; const d = (o.s - c.s) * c.dir; if (d > 0 && d < 70 && Math.abs(o.l - c.l) < 1.75) { const g = d - (o.c.len + c.c.len) / 2; if (g < gap) { gap = g; gv = o.u * Math.cos(o.h - c.h); } } }; for (const o of this.cars) chk(o); for (const o of others) chk(o); c.move(dt, gap, gv, wet); for (const o of others) if (!o.ghost && Math.abs(o.s - c.s) < 7 && collide(o, c, dt)) c.loose = Math.max(c.loose, 0.8);
       const d = c.s - p.s; if (c.dir < 0 && Math.abs(d) < 3 && !this.seen.has(c)) { this.seen.add(c); this.near.pass++; const w = Math.abs(c.l - p.l) - (c.c.wid + p.c.wid) / 2; if (w < 0.55 && w > 0 && p.speed > 22 && c.loose <= 0) this.near.miss++; } if (Math.abs(d) > 20) this.seen.delete(c);
-      const m = c.model; m.sync(c, dt, c.loose > 0 ? 0 : 0); void lead; m.lights(head); const dist = m.root.position.distanceTo(camPos); if (m.has(0)) m.show(dist < 32 ? 0 : 1); m.root.visible = dist < 480; m.shadow.visible = dist < 120;
+      const m = c.model; m.sync(c, dt, c.loose > 0 ? 0 : 0); void lead; m.lights(head); const dist = m.root.position.distanceTo(camPos); if (dist > (this.rich > 1 ? 70 : 42)) m.showFar(true); else { m.showFar(false); if (m.has(0)) m.show(dist < (this.rich > 1 ? 32 : 16) ? 0 : 1); } m.root.visible = dist < 480; m.shadow.visible = dist < 120;
     }
     for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) { const a = this.cars[i], b = this.cars[j]; if ((a.loose > 0 || b.loose > 0) && Math.abs(a.s - b.s) < 6) collide(a, b, dt); } void smooth;
   }
