@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 
+// House convention: normal maps carry xy in RG and roughness in B; z is rebuilt here.
+{ const C = THREE.ShaderChunk as any;
+  C.normal_fragment_maps = C.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = vec3( texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0, 0. ); mapN.z = sqrt( max( .05, 1. - dot( mapN.xy, mapN.xy ) ) );');
+  if (!C.normal_fragment_maps.includes('mapN.z = sqrt')) console.error('normal map convention patch failed');
+  C.roughnessmap_fragment += '\n#ifdef USE_NORMALMAP_TANGENTSPACE\n roughnessFactor *= texture2D( normalMap, vNormalMapUv ).b;\n#endif'; }
+
 /** Uniforms every material shares. Updated once per frame. */
 export const U = {
   uTime: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uSnow: { value: 0 }, uWind: { value: new THREE.Vector2(0.7, 0.35) },

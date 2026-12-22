@@ -30,9 +30,9 @@ export async function terrainMaterial() {
         col = mix(col, rc, rock); wn = normalize(mix(wn, rn, rock)); ro = mix(ro, mx.b * w.x + mz.b * w.z + my.b * w.y, rock);
       }
       // distant slopes read as forest canopy
-      float far = smoothstep(180., 620., dist) * vSp.z * (1. - smoothstep(.5, .75, steep)); float tn = texture2D(uNoise, wp.xz * .021).b, tn2 = texture2D(uNoise, wp.xz * .0065).g;
+      float far = smoothstep(110., 420., dist) * vSp.z * (1. - smoothstep(.5, .75, steep)); float tn = texture2D(uNoise, wp.xz * .021).b, tn2 = texture2D(uNoise, wp.xz * .0065).g;
       vec3 can = mix(vec3(.035, .055, .022), vec3(.085, .10, .035), tn); can = mix(can, vec3(.16, .115, .03), smoothstep(.56, .72, tn2) * .7); col = mix(col, can, far);
-      col *= .72 + .56 * mac; float road = vSp.w; col = mix(col, col * vec3(.72, .68, .62), road);
+      col = mix(col, col * vec3(.72, .98, .55), .55 * gw * (1. - rock)); col *= .78 + .5 * mac; float road = vSp.w; col = mix(col, col * vec3(.72, .68, .62), road);
       float wet = uWet * (1. - rock * .4); col *= 1. - .38 * wet; ro = mix(ro, ro * .62, wet); diffuseColor.rgb = col; gN = wn; gR = ro; }`,
     rough: 'roughnessFactor = clamp(gR, .2, 1.);', normal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   });
@@ -43,8 +43,9 @@ export function corridor(route: Route, s0: number, s1: number, side: number): TH
   const rows = Math.round((s1 - s0) / 3) + 1, cols = LAT.length; const P = new Float32Array(rows * cols * 3), S = new Float32Array(rows * cols * 4); const o = { x: 0, y: 0, z: 0 };
   for (let i = 0; i < rows; i++) {
     const s = s0 + (s1 - s0) * i / (rows - 1); const k = route.curv(s) * side; const tr = side > 0 ? route.e('treeR', s) : route.e('treeL', s), fl = route.e('flat', s);
+    const br = route.onBridge(s);
     for (let j = 0; j < cols; j++) {
-      let l = LAT[j]; if (k > 0.004) l = Math.min(l, 0.72 / k); l *= side; route.pos(s, l, o); const q = i * cols + j; const a = Math.abs(l);
+      let l = LAT[j]; if (k > 0.004) l = Math.min(l, 0.72 / k); l *= side; route.pos(s, l, o); if (br && j < 6) { const f = j / 6 * 7.1; route.pos(s, side * 7.1, o); const y = o.y; route.pos(s, side * f, o); o.y = y; } const q = i * cols + j; const a = Math.abs(l);
       if (route.inside('tunnel', s)) o.y += route.tunnelHill(s, l);
       if (j === cols - 1) o.y -= 1.6;
       P[q * 3] = o.x; P[q * 3 + 1] = o.y; P[q * 3 + 2] = o.z;

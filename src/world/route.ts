@@ -126,24 +126,24 @@ export class Route {
   /** Height relative to the road for the natural slopes. d = metres outside the paved edge. */
   private natural(side: number, d: number, x: number, z: number, roadY: number, cliff: number, lake: number, slopeR: number, flat: number, bench: number) {
     if (side > 0) {
-      const v = Math.max(0, d - 1.3 - flat * 15), cw = 3.5 + cliff * 0.42;
+      const v = Math.max(0, d - 1.3 - flat * 44), cw = 3.5 + cliff * 0.42;
       const n1 = fbm(x / 23, z / 23, 3), n2 = fbm(x / 140 + 9, z / 140, 4);
       let h = cliff * (0.78 + 0.75 * n1) * smooth(0, cw, v);
       const M = 420 + 260 * n2; const up = Math.max(0, v - cw * 0.45) * slopeR * (1 + 0.7 * n2);
       h += M * (1 - Math.exp(-up / M));
       h += (n1 * (7 - 5 * smooth(60, 300, v)) + n2 * 30) * smooth(8, 90, v) + ridged(x / 520, z / 520, 4) * 330 * smooth(160, 1100, v);
-      return h + 0.12 * smooth(0, 0.4, d) + 0.25 * smooth(0.6, 1.6, d) * (1 - flat);
+      return h + (1 - flat) * (0.13 * smooth(0.85, 1.15, d) - 0.2 * smooth(0, 0.1, d) * (1 - smooth(0.85, 1.1, d)) + 0.25 * smooth(1.1, 2, d)) - 0.45 * flat * smooth(0, 0.3, d);
     }
-    const u = Math.max(0, d - 1.5 - flat * 9);
+    const u = Math.max(0, d - 1.5 - flat * 17);
     const n1 = fbm(x / 27 + 40, z / 27, 3), n2 = fbm(x / 170, z / 170 + 30, 4);
     const b = bench * (0.8 + 0.7 * n2), v = Math.max(0, u - b);
     // A wooded terrace first, then the land falls to the water.
-    let h = (n1 * 3.4 - 1.4) * smooth(1, 16, Math.min(u, b)) - Math.min(u, b) * 0.09;
+    let h = (n1 * 3.4 - 1.4) * smooth(1, 16, Math.min(u, b)) - Math.min(u, b) * 0.09 - 0.45 * flat * smooth(0, 0.3, d);
     const bed = -(roadY + 14);
     h -= v * (0.62 + 0.3 * n2) + 2.2 * smooth(0, 5, v) * (0.8 + 1.2 * n1) - n1 * 3.2 * smooth(4, 30, v);
     h = Math.max(h, bed);
     const far = v - (1250 + 420 * n2);   // the opposite shore
-    if (far > 0) h = Math.max(h, bed + far * 0.42 * (0.8 + 0.8 * n2) + ridged(x / 480, z / 480, 4) * 260 * smooth(0, 700, far));
+    if (far > 0) h = Math.max(h, bed + far * 0.3 * (0.8 + 0.8 * n2) + 190 * (0.5 + fbm(x / 700, z / 700, 3)) * smooth(0, 900, far));
     return h;
   }
 
@@ -177,6 +177,8 @@ export class Route {
     const g = this.gorge(s); if (g > 0) h -= g * (1 - 0.6 * smooth(30, 160, a) * (side > 0 ? 1 : 0)) * smooth(HALF + 0.2, HALF + 2, a);
     return h;
   }
+  /** Is s on a bridge span, clear of its abutments? */
+  onBridge(s: number) { return this.gorge(s) > 1.5; }
   /** Terrain (what you see from outside): tunnels are covered, gorges are open. */
   private info = { s: 0, l: 0, d: 0 };
   far(x: number, z: number) {

@@ -1,0 +1,5 @@
+// Reorders, quantizes and meshopt-compresses a GLB. usage: node tools/pack.mjs in.glb out.glb
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'; import { reorder, quantize, weld } from '@gltf-transform/functions'; import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import fs from 'fs';
+const [, , a, b, bits] = process.argv; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+const d = await io.read(a); await d.transform(weld(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: +(bits || 14), quantizeNormal: 10, quantizeTexcoord: 12, quantizeGeneric: 10, pattern: /^(POSITION|NORMAL|TEXCOORD|_)/ }));
+d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER }); await io.write(b, d); console.log(b, (fs.statSync(b).size / 1024).toFixed(0) + ' KB');
