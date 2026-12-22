@@ -12,7 +12,7 @@ export async function terrainMaterial() {
   return std({ color: 0xffffff, roughness: 0.95, metalness: 0 }, {
     key: 'terrain', uniforms: { tR: { value: r }, tRn: { value: rn }, tC: { value: c }, tCn: { value: cn }, tL: { value: l }, tLn: { value: ln }, tG: { value: g }, tGn: { value: gn }, tS: { value: s }, tSn: { value: sn } },
     vPars: 'attribute vec4 aSplat; varying vec4 vSp; varying vec3 vWN;', vMain: 'vSp = aSplat; vWN = normal;',
-    fPars: /* glsl */`uniform sampler2D tR, tRn, tC, tCn, tL, tLn, tG, tGn, tS, tSn; varying vec4 vSp; varying vec3 vWN; vec3 gN; float gR;
+    fPars: /* glsl */`uniform sampler2D tR, tRn, tC, tCn, tL, tLn, tG, tGn, tS, tSn; varying vec4 vSp; varying vec3 vWN; vec3 gN; float gR, gFar;
       vec3 un(vec4 t){ vec2 n = t.rg * 2. - 1.; return vec3(n, sqrt(max(.05, 1. - dot(n, n)))); }`,
     color: /* glsl */`{
       vec3 N = normalize(vWN), wp = vWP; float dist = length(wp - cameraPosition); float mac = texture2D(uNoise, wp.xz * .0045).r, mac2 = texture2D(uNoise, wp.xz * .031).g;
@@ -31,12 +31,12 @@ export async function terrainMaterial() {
       }
       // distant slopes read as forest canopy
       float far = smoothstep(110., 420., dist) * vSp.z * (1. - smoothstep(.5, .75, steep)); float tn = texture2D(uNoise, wp.xz * .021).b, tn2 = texture2D(uNoise, wp.xz * .0065).g;
-      vec3 can = mix(vec3(.035, .055, .022), vec3(.085, .10, .035), tn); can = mix(can, vec3(.16, .115, .03), smoothstep(.56, .72, tn2) * .7); col = mix(col, can, far);
+      vec3 can = mix(vec3(.035, .055, .022), vec3(.085, .10, .035), tn); can = mix(can, vec3(.16, .115, .03), smoothstep(.56, .72, tn2) * .7); vec3 cl = texture2D(uNoise, wp.xz * .047 + wp.y * .03).rgb, cl2 = texture2D(uNoise, wp.zx * .118 + wp.y * .07).rgb; can *= .35 + .9 * cl.b * (.55 + .9 * cl2.g); col = mix(col, can, far); gFar = smoothstep(110., 420., dist); wn = normalize(mix(wn, N + vec3(cl.r + cl2.r - 1., .15, cl.g + cl2.b - 1.) * 1.5, far));
       col = mix(col, col * vec3(.72, .98, .55), .55 * gw * (1. - rock)); col *= .78 + .5 * mac; float road = vSp.w; col = mix(col, col * vec3(.72, .68, .62), road);
-      float wet = uWet * (1. - rock * .4); col *= 1. - .38 * wet; ro = mix(ro, ro * .62, wet); 
+      float wet = uWet * (1. - rock * .4); col *= 1. - .38 * wet; ro = mix(ro, ro * .62, wet); ro = mix(ro, .97, gFar);
       { float ln = mix(620., 322., uSnow) + (mac - .5) * 60. + (mac2 - .5) * 34.; float sn = smoothstep(ln, ln + 46., wp.y) * smoothstep(.62, .34, steep + (mac2 - .5) * .12); sn = max(sn * .97, 0.); col = mix(col, vec3(.70, .76, .86) * (.9 + .2 * mac2), sn); ro = mix(ro, .62, sn); wn = normalize(mix(wn, N, sn * .7)); }
       diffuseColor.rgb = col; gN = wn; gR = ro; }`,
-    rough: 'roughnessFactor = clamp(gR, .2, 1.);', normal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
+    rough: 'roughnessFactor = clamp(gR, .2, 1.);', normal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);', ibl: 'radiance *= 1. - .85 * gFar;', out: 'outgoingLight -= reflectedLight.directSpecular * gFar * .92;',
   });
 }
 
@@ -93,8 +93,8 @@ export async function waterMesh(size = 14000) {
       float f1 = 1. - smoothstep(40., 400., d), f2 = 1. - smoothstep(300., 2500., d); float chop = .55 + .9 * texture2D(uNoise, p * .0007 + uTime * .0004).r;
       vec2 n = (a * f1 * 1.1 + e * f1 * f1 * .6 + b * f2 * 1. + c * .8) * chop * .42; gW = normalize(vec3(n.x, 1., n.y)); }`,
     rough: 'roughnessFactor = .07 + .16 * smoothstep(100., 3000., length(vWP - cameraPosition));', normal: 'normal = normalize((viewMatrix * vec4(gW, 0.)).xyz);',
-    ibl: /* glsl */`{ vec3 V = normalize(vWP - cameraPosition); vec3 R = reflect(V, gW); R.y = abs(R.y); vec4 h = ssr(vWP, R, .15, 260.); radiance = mix(radiance, h.rgb, h.a); }`,
-    out: 'outgoingLight += vec3(.012, .045, .045) * (uSunCol * .8 + .35) * (1. - pow(1. - max(dot(normalize(cameraPosition - vWP), vec3(0., 1., 0.)), 0.), 3.));',
+    ibl: /* glsl */`{ vec3 V = normalize(vWP - cameraPosition); vec3 R = reflect(V, gW); R.y = abs(R.y); vec4 h = ssr(vWP, R, .15, 260.); radiance = mix(radiance * vec3(.62, .74, .78), h.rgb, h.a); }`,
+    out: 'outgoingLight += vec3(.014, .062, .066) * (uSunCol * .8 + .35) * (1. - pow(1. - max(dot(normalize(cameraPosition - vWP), vec3(0., 1., 0.)), 0.), 3.));',
   });
   const g = new THREE.PlaneGeometry(size, size, 8, 8); g.rotateX(-Math.PI / 2); const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.renderOrder = 5; return mesh;
 }

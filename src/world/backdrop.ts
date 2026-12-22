@@ -19,11 +19,11 @@ export function mountains(cx: number, cz: number) {
     vertexShader: 'varying vec3 vN, vP, vW; void main(){ vN = normal; vP = position; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */`varying vec3 vN, vP, vW; uniform vec3 uSunDir, uSunCol, uFogCol, uFogSun; uniform float uFogDen, uSnow; uniform sampler2D uNoise;
       void main(){ vec3 n = normalize(vN); vec2 p = vP.xz; float a = texture2D(uNoise, p * .00021 + vP.y * .0002).g, b = texture2D(uNoise, p * .0011 + vP.y * .0009).g, c = texture2D(uNoise, vec2(p.x + p.y, vP.y * 2.) * .0016).b;
-        n = normalize(n + (vec3(b, a, c) - .5) * vec3(1.1, .3, 1.1)); float h = vP.y + (a - .5) * 700. + (b - .5) * 260.; float st = 1. - n.y;
-        vec3 forest = mix(vec3(.020, .034, .020), vec3(.045, .055, .026), b), rock = mix(vec3(.10, .098, .10), vec3(.19, .175, .16), c); vec3 col = mix(forest, vec3(.07, .075, .04), smoothstep(650., 1000., h)); col = mix(col, rock, max(smoothstep(850., 1350., h), smoothstep(.42, .62, st)));
+        float e = texture2D(uNoise, p * .0052 + vP.y * .004).g, g2 = texture2D(uNoise, p.yx * .019).r; n = normalize(n + (vec3(b, a, c) - .5) * vec3(1.5, .3, 1.5) + (vec3(e, .5, g2) - .5) * vec3(.9, 0., .9)); float h = vP.y + (a - .5) * 700. + (b - .5) * 260.; float st = 1. - n.y;
+        vec3 forest = mix(vec3(.020, .034, .020), vec3(.050, .055, .024), b) * (.45 + 1.1 * e * (.5 + g2)), rock = mix(vec3(.10, .098, .10), vec3(.19, .175, .16), c); forest = mix(forest, vec3(.10, .055, .018) * (.5 + e), smoothstep(.56, .74, c) * .45 * (1. - uSnow)); vec3 col = mix(forest, vec3(.07, .075, .04) * (.6 + .8 * e), smoothstep(650., 1000., h + (e - .5) * 260.)); col = mix(col, rock, max(smoothstep(850., 1350., h), smoothstep(.42, .62, st)));
         float snow = smoothstep(1350. - 830. * uSnow, 1900. - 980. * uSnow, h + n.z * 120.) * smoothstep(.72, .42, st); col = mix(col, vec3(.74, .79, .88), snow);
         float d = max(dot(n, uSunDir), 0.); vec3 amb = mix(uFogCol, vec3(.35, .5, .8) * dot(uFogCol, vec3(.33)) * 2., .5) * .75; vec3 o = col * (uSunCol * d * 2.7 + amb * (.65 + .35 * n.y));
-        vec3 v = normalize(vW - cameraPosition); float L = length(vW - cameraPosition); float s = max(dot(v, uSunDir), 0.); vec3 f = mix(uFogCol, uFogSun, .75 * pow(s, 6.) + .25 * s * s * s); float od = L * (.00006 + uFogDen * .19) * mix(1.25, .45, smoothstep(0., 2400., vP.y)); o = mix(o, f, 1. - exp(-od));
+        vec3 v = normalize(vW - cameraPosition); float L = length(vW - cameraPosition); float s = max(dot(v, uSunDir), 0.); vec3 f = mix(uFogCol, uFogSun, .75 * pow(s, 6.) + .25 * s * s * s); f *= .78; float od = L * (.000034 + uFogDen * .19) * mix(1.25, .45, smoothstep(0., 2400., vP.y)); o = mix(o, f, 1. - exp(-od));
         gl_FragColor = vec4(o, 1.); }` });
   const m = new THREE.Mesh(g, mat); m.position.set(cx, 0, cz); m.frustumCulled = false; return m;
 }

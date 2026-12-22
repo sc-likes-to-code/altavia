@@ -32,10 +32,10 @@ export class Scatter {
     const [fol, rocks, leaf, plant, bark, barkN, pine, pineN] = await Promise.all([glb('models/foliage.glb'), glb('models/rocks.glb'), tex('tex/foliage.webp', { repeat: false, size: 2048, aniso: 8 }), tex('tex/plants.webp', { repeat: false, size: 2048 }), tex('tex/bark.webp'), nrm('tex/bark_n.webp'), tex('tex/barkpine.webp'), nrm('tex/barkpine_n.webp')]);
     const leafMat = (map: THREE.Texture, trans: number, up: number) => std({ map, roughness: 0.72, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.38 }, {
       vPars: LEAF_V, vMain: LEAF_M, fPars: 'varying vec2 vLeaf;',
-      color: /* glsl */`{ vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 1024.; diffuseColor.a *= 1. + max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))) * .34; float ao = vLeaf.x; diffuseColor.rgb *= mix(.42, 1.12, ao); diffuseColor.rgb *= .86 + .28 * vLeaf.y; diffuseColor.rgb *= 1. - .22 * uWet; float sn = smoothstep(300., 352., vWP.y) * uSnow * smoothstep(.45, .85, ao + (vLeaf.y - .5) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .78, .86), sn * .8); }`,
+      color: /* glsl */`{ vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 1024.; diffuseColor.a *= 1. + max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))) * .34; float ao = vLeaf.x; diffuseColor.rgb *= mix(.24, 1.1, ao * ao * .5 + ao * .5); diffuseColor.rgb *= .86 + .28 * vLeaf.y; diffuseColor.rgb *= 1. - .22 * uWet; float sn = smoothstep(300., 352., vWP.y) * uSnow * smoothstep(.45, .85, ao + (vLeaf.y - .5) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .78, .86), sn * .8); }`,
       rough: 'roughnessFactor = mix(.78, .5, uWet);', normal: `normal = normalize(vNormal + vec3(0., ${up.toFixed(2)}, 0.));`,
       ibl: 'irradiance *= mix(.35, 1.05, vLeaf.x); radiance *= .55 * vLeaf.x;',
-      out: /* glsl */`{ vec3 V = normalize(vWP - cameraPosition); float b = pow(max(dot(V, uSunDir), 0.), 3.) * .8 + .2 * max(dot(V, uSunDir), 0.) + .07; outgoingLight += diffuseColor.rgb * vec3(1.15, 1.05, .45) * uSunCol * b * ${trans.toFixed(2)} * vLeaf.x * vLeaf.x; }`,
+      out: /* glsl */`{ vec3 V = normalize(vWP - cameraPosition); float b = pow(max(dot(V, uSunDir), 0.), 3.) * 1.15 + .26 * max(dot(V, uSunDir), 0.) + .06; outgoingLight += diffuseColor.rgb * vec3(1.12, 1.12, .42) * uSunCol * b * ${trans.toFixed(2)} * vLeaf.x * vLeaf.x; }`,
     });
     const m = this.mats; m.leaf = leafMat(leaf, 1.0, 0); m.plant = leafMat(plant, 0.75, 0.4);
     const trunk = (map: THREE.Texture, n: THREE.Texture, tint: number) => std({ map, normalMap: n, color: tint, roughness: 1 }, { key: 'trunk', vPars: 'attribute vec3 _sway;', color: 'diffuseColor.rgb *= (1. - .35 * uWet);' });
@@ -66,7 +66,7 @@ export class Scatter {
     this.group.matrixAutoUpdate = false;
   }
   configure(q: Quality) {
-    this.q = q; const a2c = q.msaa >= 2; for (const n of ['leaf', 'plant']) { const m = this.mats[n] as THREE.MeshStandardMaterial; m.alphaToCoverage = a2c; m.alphaTest = a2c ? 0.24 : 0.42; m.needsUpdate = true; } this.last.x = 1e9;
+    this.q = q; const a2c = q.msaa >= 2; for (const n of ['leaf', 'plant']) { const m = this.mats[n] as THREE.MeshStandardMaterial; m.alphaToCoverage = a2c; m.alphaTest = a2c ? 0.36 : 0.46; m.needsUpdate = true; } this.last.x = 1e9;
   }
 
   /** Deterministic planting for one chunk. */
@@ -76,7 +76,7 @@ export class Scatter {
       if (s < 2 || s > route.length + 80) return; route.pos(s, l, o); if (route.inside('tunnel', s)) o.y += route.tunnelHill(s, l); if (o.y < 0.5) return;
       q.setFromEuler(e.set((r() - 0.5) * tilt, yaw, (r() - 0.5) * tilt)); mt.compose(p.set(o.x, o.y - sink, o.z), q, sc.set(scale, scale * sy, scale)); T.push(this.index[name]); for (let i = 0; i < 16; i++) M.push(mt.elements[i]); const c = tint ?? col.setRGB(1, 1, 1); C.push(c.r, c.g, c.b);
     };
-    const leafTint = (au: number, s: number, l: number) => { const k = noise(s / 60, l / 40) * 0.5 + 0.5, v = 0.82 + r() * 0.36; if (r() < au * (0.35 + 0.9 * k)) { const h = r(); return h < 0.45 ? col.setRGB(1.9 * v, 1.12 * v, 0.42 * v) : h < 0.8 ? col.setRGB(2.0 * v, 0.72 * v, 0.34 * v) : col.setRGB(1.75 * v, 0.46 * v, 0.34 * v); } return col.setRGB((0.66 + r() * 0.26) * v, (0.84 + r() * 0.1) * v, (0.6 + r() * 0.2) * v); };
+    const leafTint = (au: number, s: number, l: number) => { const k = noise(s / 60, l / 40) * 0.5 + 0.5, v = 0.82 + r() * 0.36; if (r() < au * (0.35 + 0.9 * k)) { const h = r(); return h < 0.62 ? col.setRGB(1.5 * v, 1.08 * v, 0.42 * v) : h < 0.88 ? col.setRGB(1.55 * v, 0.72 * v, 0.36 * v) : col.setRGB(1.3 * v, 0.46 * v, 0.36 * v); } return col.setRGB((0.6 + r() * 0.24) * v, (0.76 + r() * 0.1) * v, (0.54 + r() * 0.18) * v); };
     const wood = (x: number, z: number, au: number, con: number) => { const y = route.far(x, z), inf = route.lastInfo(); if (Math.abs(inf.l) < 58 || y < 1.5 || y > 440) return; const k = r() < con ? (r() < 0.6 ? 'firA' : 'firB') : ['broadA', 'broadB', 'broadC'][(r() * 3) | 0], sz = 0.85 + r() * 0.55; mt.compose(p.set(x, y - 0.9, z), q.setFromEuler(e.set(0, r() * TAU, 0)), sc.set(sz, sz, sz)); T.push(this.index[k]); for (let i = 0; i < 16; i++) M.push(mt.elements[i]); const c = k[0] === 'f' ? col.setRGB(0.8, 0.88, 0.82) : leafTint(au, x, z); C.push(c.r, c.g, c.b); };
     const mid = s0 + CH / 2, vine = route.e('vine', mid), snow = smooth(300, 350, route.roadY(mid)), fm = farmAt(route, ci); grass *= 1 - 0.85 * snow;
     // --- vineyards: rows running up from the road, pitched to the ground
@@ -122,7 +122,7 @@ export class Scatter {
     const ng = Math.round(1150 * grass); for (let i = 0; i < ng; i++) {
       const s = s0 + r() * CH, side = r() < 0.55 ? 1 : -1, al = HALF + 0.55 + Math.pow(r(), 1.7) * 17, l = side * al; if (al < 6 && side < 0 && r() < 0.35) continue; if (struct(s, l) && !(route.inside('arch', s, 4) || route.inside('viaduct', s, 4))) continue; if (route.gorge(s) > 0.5) continue;
       const c = noise(s / 17 + side * 5, l / 9), d = noise(s / 41, l / 23 + 7); let t: number; const x = r(); if (c > 0.22) t = x < 0.75 ? 0 : 4; else if (c < -0.25) t = x < 0.55 ? 2 : x < 0.8 ? 7 : 3; else t = x < 0.52 ? 1 : x < 0.8 ? 0 : x < 0.9 ? 6 : 3; if (d > 0.42 && x < 0.5) t = 5;
-      const v = 0.8 + r() * 0.4, au = route.e('autumn', s); put('plant' + t, s, l, (al < 6.3 ? 0.7 : 1.0) + r() * 0.6, 0.03, undefined, 0.16, t < 2 ? col.setRGB(v * (1.05 + au * 0.35 * r()), v, v * 0.82) : col.setRGB(v, v, v * 0.95));
+      const v = 0.8 + r() * 0.4, au = route.e('autumn', s); put('plant' + t, s, l, (al < 6.3 ? 0.7 : 1.0) + r() * 0.6, 0.03, undefined, 0.16, t < 2 ? col.setRGB(v * (0.8 + au * 0.24 * r()), v * 0.86, v * 0.72) : col.setRGB(v, v, v * 0.95));
     }
     return { n: T.length, type: Uint8Array.from(T), m: Float32Array.from(M), c: Float32Array.from(C) };
   }
