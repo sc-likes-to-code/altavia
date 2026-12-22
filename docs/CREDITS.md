@@ -16,4 +16,4 @@ From [Poly Haven](https://polyhaven.com), released under CC0. They were re-grade
 
 ## Software
 
-[three.js](https://threejs.org) (MIT), [simplex-noise](https://github.com/jwagner/simplex-noise.js) (MIT), [Barlow](https://github.com/jpt/barlow) typeface (SIL Open Font License)
+[three.js](https://threejs.org) (MIT), [PeerJS](https://peerjs.com) (MIT), [simplex-noise](https://github.com/jwagner/simplex-noise.js) (MIT), [Barlow](https://github.com/jpt/barlow) typeface (SIL Open Font License)

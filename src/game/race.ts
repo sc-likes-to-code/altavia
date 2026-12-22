@@ -9,16 +9,16 @@ export type Mode = 'journey' | 'trial' | 'race';
 export type Level = 'club' | 'expert' | 'maestro';
 export const LEVELS: Record<Level, { label: string; k: number; note: string }> = { club: { label: 'Club', k: 0.64, note: 'Rivals leave plenty in reserve' }, expert: { label: 'Expert', k: 0.82, note: 'Clean, quick and hard to pass' }, maestro: { label: 'Maestro', k: 0.96, note: 'They know every stone of this road' } };
 export const NAMES = ['L. Ferrante', 'G. Aldini', 'M. Corvi', 'S. Bellandi', 'R. Tessaro', 'E. Vanzetti', 'P. Morandi', 'C. Lisci'];
-export const fmt = (t: number, sign = false) => { if (!isFinite(t)) return '–:––.––'; const a = Math.abs(t), m = Math.floor(a / 60), s = a - m * 60; return (sign ? (t < 0 ? '−' : '+') : '') + (m || !sign ? `${m}:${s < 10 ? '0' : ''}` : '') + s.toFixed(2); };
+export const fmt = (t: number, sign = false) => { if (!isFinite(t) || t > 9e8) return '–:––.––'; const a = Math.abs(t), m = Math.floor(a / 60), s = a - m * 60; return (sign ? (t < 0 ? '−' : '+') : '') + (m || !sign ? `${m}:${s < 10 ? '0' : ''}` : '') + s.toFixed(2); };
 
-export interface Rival { v: Vehicle; m: CarModel; d: Driver; name: string; done: number; pass: number }
+export interface Rival { v: Vehicle; m: CarModel; d: Driver; name: string; done: number; pass: number; remote?: boolean }
 /** Runs an AI car round the rest of the field without ramming anyone. */
 export function rivalStep(r: Rival, field: Vehicle[], dt: number, k: number, cap: number) {
   const v = r.v; let gap = 1e3, gv = 0, bias = 0; for (const o of field) { if (o === v) continue; const d = o.s - v.s; if (d > -4.5 && d < 45 && Math.abs(o.u) < 200) { const ahead = d > 3.5, close = Math.abs(o.l - v.l) < 1.95; if (ahead && o.u < v.u + 3 && d < 6 + v.u * 0.9) { const room = o.l > 0 ? -1 : 1; bias = room * 2.35 - (Math.abs(o.l) < 0.4 ? 0 : 0); if (close) { const g = d - 4.6; if (g < gap) { gap = g; gv = Math.max(0, o.u); } } } else if (!ahead && Math.abs(o.l - v.l) < 2.3) bias = o.l > v.l ? -1.5 : 1.5; } }
   r.d.bias = bias ? clamp(bias - r.d.line.at(r.d.line.l, v.s + 12) * 0.8, -3.6, 3.6) : 0; void k; return r.d.drive(v, dt, gap, gv, cap);
 }
 export class Race {
-  rivals: Rival[] = []; t = -3.6; state: 'grid' | 'run' | 'done' = 'grid'; place = 1; stage!: StageInfo; splits: number[] = []; finish = 0; s0 = 0; s1 = 0;
+  rivals: Rival[] = []; t = -3.6; state: 'grid' | 'run' | 'done' = 'grid'; place = 1; stage!: StageInfo; splits: number[] = []; finish = 0; /** Waiting for the other driver to load. */ hold = false; s0 = 0; s1 = 0;
   constructor(public line: Line) {}
   setup(stage: StageInfo, n: number, level: Level, make: (car: number, i: number) => { v: Vehicle; m: CarModel }, wet: number, playerCar: number) {
     this.stage = stage; this.s0 = Math.max(70, stage.s0 + 46); this.s1 = Math.min(stage.s1 - 30, this.line.R.length - 330); const r = rng(stage.s1 | 0), L = LEVELS[level]; for (let i = 0; i < n; i++) { const car = playerCar === 2 ? 2 : (i * 2 + playerCar) % 3 === 2 ? playerCar : (i + playerCar) % 2, { v, m } = make(car, i), c = CARS[car], k = L.k * lerp(0.965, 1.035, r()) * c.ai * v.grip * (1 - wet * 0.2); v.aids.mode = 'sport'; const d = new Driver(this.line, { lat: c.mu * k, brk: 0.82 * k, top: 60 + 32 * L.k, race: true }); const g = i < 0 ? 0 : i; const slot = g; v.place(this.s0 - 9 * slot, slot & 1 ? -1.5 : 1.5, 0); this.rivals.push({ v, m, d, name: NAMES[(i * 3 + (stage.s0 | 0)) % NAMES.length], done: 0, pass: 0 }); void power; } this.state = 'grid'; this.t = -3.6; this.finish = 0;

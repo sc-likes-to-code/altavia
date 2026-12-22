@@ -14,7 +14,7 @@ export interface Settings {
   units: 'kmh' | 'mph'; hud: 'full' | 'minimal' | 'off'; mapRotate: boolean;
   steerMode: 'slider' | 'buttons' | 'tilt' | 'wheel'; swapSides: boolean; controlSize: number; controlOpacity: number; steerSens: number; vibration: boolean; autoThrottle: boolean;
   gearbox: 'auto' | 'manual'; driveMode: 'comfort' | 'tour' | 'sport' | 'track'; abs: boolean; tcs: boolean; esc: boolean; steerAssist: number; damage: 'full' | 'visual' | 'off'; crashCam: boolean;
-  master: number; engine: number; ambience: number; music: number; camera: number; reducedMotion: boolean; camShake: number; car: number; builds: Record<string, any>; keys: Record<string, string>;
+  master: number; engine: number; ambience: number; music: number; camera: number; reducedMotion: boolean; camShake: number; car: number; name: string; builds: Record<string, any>; keys: Record<string, string>;
 }
 export const DEFAULTS: Settings = {
   quality: 'auto', dynamicRes: true, fpsCap: 0, showFps: false, motionBlur: 0.22, bloom: true, brightness: 1, fov: 62,
@@ -22,7 +22,7 @@ export const DEFAULTS: Settings = {
   units: 'kmh', hud: 'full', mapRotate: true,
   steerMode: 'slider', swapSides: false, controlSize: 1, controlOpacity: 0.9, steerSens: 1, vibration: true, autoThrottle: false,
   gearbox: 'auto', driveMode: 'tour', abs: true, tcs: true, esc: true, steerAssist: 0.5, damage: 'full', crashCam: true,
-  master: 0.8, engine: 0.8, ambience: 0.8, music: 0.5, camera: 0, reducedMotion: false, camShake: 0.7, car: 0, builds: {}, keys: {},
+  master: 0.8, engine: 0.8, ambience: 0.8, music: 0.5, camera: 0, reducedMotion: false, camShake: 0.7, car: 0, name: '', builds: {}, keys: {},
 };
 const KEY = 'altavia.settings.v1';
 export const settings: Settings = structuredClone(DEFAULTS);
@@ -31,7 +31,9 @@ if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: re
 type L = (k: keyof Settings) => void; const ls: L[] = [];
 export const onSetting = (f: L) => { ls.push(f); };
 export function setSetting<K extends keyof Settings>(k: K, v: Settings[K]) { settings[k] = v; saveSettings(); for (const f of ls) f(k); }
-export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } }
+/** The player's own values while a friend's choices are in force; these are what gets saved. */
+export const own: { v?: Partial<Settings> } = {};
+export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ ...settings, ...own.v })); } catch { /* private mode */ } }
 
 export function autoQuality(gl: WebGL2RenderingContext): QName {
   const ext = gl.getExtension('WEBGL_debug_renderer_info'); const name = (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '') + '';

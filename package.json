@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "ALTAVIA, an alpine driving game for the browser",
   "scripts": {
-    "test": "node tests/run.mjs drive",
+    "test": "node tests/run.mjs route && node tests/run.mjs drive",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview --host"
@@ -20,6 +20,7 @@
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
+    "peerjs": "^1.5.5",
     "simplex-noise": "^4.0.3",
     "three": "^0.188.0"
   },
