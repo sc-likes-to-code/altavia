@@ -17,11 +17,11 @@ export const MOODS: Record<string, Mood> = {
   overcast:  { label: 'Overcast', sky: 'overcast', el: 50, az: -40, sun: 0.75, sunCol: 0xdfe8f2, env: 1.45, exposure: 1.3, fog: 0.00065, fogCol: 0x99a4ae, fogSun: 0xaeb8c0, wet: 0.7, sat: 0.98, contrast: 1.05, tint: 0xf8fbff, rays: 0, lamps: 0.6, bg: 1.15 },
 };
 
-const SKY_FS = /* glsl */`varying vec3 vD; uniform sampler2D a, b; uniform float mixAB, rotA, rotB, crop, gA, gB, haze, flash; uniform vec3 uFogCol, uFogSun, uSunDir, uSunCol; uniform float disc;
+const SKY_FS = /* glsl */`varying vec3 vD; uniform sampler2D a, b; uniform float mixAB, rotA, rotB, crop, gA, gB, haze, flash; uniform vec3 uFogCol, uFogSun, uSunDir, uSunCol; uniform float disc, cover;
 vec3 dec(vec3 c){ c = pow(c, vec3(2.2)); return c / max(1. - c, .02); }
 vec3 smp(sampler2D t, vec3 d, float rot){ float u = atan(d.x, -d.z) / 6.2831853 + .5 - rot; float v = acos(clamp(d.y, -1., 1.)) / 3.14159265; vec2 uv = vec2(u, 1. - min(v / crop, .995)); vec2 dx = vec2(dFdx(vD.x), 0.); return dec(textureLod(t, uv, 0.).rgb); }
 void main(){ vec3 d = normalize(vD); d.y = max(d.y, -.02); d = normalize(d); vec3 c = smp(a, d, rotA) * gA; if (mixAB > .001) c = mix(c, smp(b, d, rotB) * gB, mixAB);
-  float s = max(dot(d, uSunDir), 0.); c += uSunCol * disc * (smoothstep(.99975, .99992, s) * 14. + pow(s, 900.) * 1.2 + pow(s, 60.) * .10);
+  float s = max(dot(d, uSunDir), 0.); c = mix(c, uFogCol * (1.5 + d.y * .8 + .5 * sin(d.x * 5. + d.z * 3.) * d.y), cover); c += uSunCol * disc * (1. - cover) * (smoothstep(.99975, .99992, s) * 14. + pow(s, 900.) * 1.2 + pow(s, 60.) * .10);
   vec3 f = mix(uFogCol, uFogSun, .75 * pow(s, 6.) + .25 * s * s * s); c = mix(c, f, haze * exp(-max(d.y, 0.) * 11.)); c += flash * vec3(.7, .8, 1.) * (.4 + d.y);
   gl_FragColor = vec4(c, 1.); }`;
 
@@ -32,7 +32,7 @@ export class Sky {
   constructor(private r: THREE.WebGLRenderer, private scene: THREE.Scene, private pipe: Pipeline) {
     this.pm = new THREE.PMREMGenerator(r);
     this.mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fragmentShader: SKY_FS, vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-      uniforms: { a: { value: null }, b: { value: null }, mixAB: { value: 0 }, rotA: { value: 0 }, rotB: { value: 0 }, crop: { value: 0.53 }, gA: { value: 1 }, gB: { value: 1 }, haze: { value: 0.75 }, flash: { value: 0 }, disc: { value: 1 }, uFogCol: U.uFogCol, uFogSun: U.uFogSun, uSunDir: U.uSunDir, uSunCol: U.uSunCol } });
+      uniforms: { a: { value: null }, b: { value: null }, mixAB: { value: 0 }, rotA: { value: 0 }, rotB: { value: 0 }, crop: { value: 0.53 }, gA: { value: 1 }, gB: { value: 1 }, haze: { value: 0.75 }, flash: { value: 0 }, disc: { value: 1 }, cover: { value: 0 }, uFogCol: U.uFogCol, uFogSun: U.uFogSun, uSunDir: U.uSunDir, uSunCol: U.uSunCol } });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 24), this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -10; this.bg.add(this.dome);
     this.sun.castShadow = true; scene.add(this.sun); scene.environmentRotation = new THREE.Euler();
   }
@@ -66,5 +66,5 @@ export class Sky {
   }
   set flash(v: number) { this.mat.uniforms.flash.value = v; }
   shadow(size: number, dist: number) { const s = this.sun.shadow; if (s.mapSize.x !== size) { s.mapSize.set(size, size); s.map?.dispose(); (s as any).map = null; } s.camera.far = dist; s.camera.near = 1; s.bias = -0.0006; s.normalBias = 0.035; s.radius = 1.6; }
-  update(cam: THREE.PerspectiveCamera) { const b = this.bgCam; b.fov = cam.fov; b.aspect = cam.aspect; b.near = 100; b.far = 60000; b.position.copy(cam.position); b.quaternion.copy(cam.quaternion); b.updateProjectionMatrix(); b.updateMatrixWorld(); }
+  update(cam: THREE.PerspectiveCamera) { this.mat.uniforms.cover.value = this.lamps > 0.9 ? U.uRain.value * 0.92 : 0; const b = this.bgCam; b.fov = cam.fov; b.aspect = cam.aspect; b.near = 100; b.far = 60000; b.position.copy(cam.position); b.quaternion.copy(cam.quaternion); b.updateProjectionMatrix(); b.updateMatrixWorld(); }
 }
