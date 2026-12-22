@@ -7,7 +7,11 @@ const pass = (fs: string, uniforms: Record<string, any>, defines = {}) => new TH
 
 export interface Grade { exposure: number; contrast: number; sat: number; tint: THREE.Color; lift: THREE.Color; bloom: number; vignette: number; rays: number }
 
+/** A finish laid over the picture in photo mode: saturation, contrast, colour of the light and colour of the shadows. */
+export interface Look { sat: number; con: number; tone: [number, number, number]; shade: [number, number, number]; vig: number; grain: number }
+
 export class Pipeline {
+  look: Look | null = null; /** Shows the picture as a mirror would. */ flip = false; /** Metres the world slides past in a photo with speed blur, and the car that stays sharp. */ pan: { by: THREE.Vector3; car: THREE.Object3D; half: THREE.Vector3 } | null = null; dofK = 1;
   scale = 1; w = 1; h = 1;
   grade: Grade = { exposure: 1, contrast: 1.04, sat: 1.06, tint: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), bloom: 0.05, vignette: 0.28, rays: 0.35 };
   motionBlur = 0; dof = 0; focus = 8; blurSafe = 7; expo = 1; flash = 0; damage = 0;
@@ -41,7 +45,8 @@ export class Pipeline {
     this.mRays = pass(/* glsl */`varying vec2 vUv; uniform sampler2D tH; uniform vec2 sun; uniform float far; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
       void main(){ vec2 d = (sun - vUv) / 28. * .9; vec2 u = vUv + d * ign(gl_FragCoord.xy); vec3 c = vec3(0.); float w = 1.;
         for (int i = 0; i < 28; i++) { vec4 h = textureLod(tH, clamp(u, .001, .999), 1.); c += min(h.rgb, vec3(4.)) * step(far * .55, h.a) * w; w *= .955; u += d; } gl_FragColor = vec4(c / 28., 1.); }`, { tH: { value: null }, sun: { value: new THREE.Vector2() }, far: { value: 1 } });
-    this.mComp = pass(/* glsl */`varying vec2 vUv; uniform sampler2D tC, tH, tA, tB, tR; uniform vec2 px, hpx, sun, tan_; uniform float exposure, contrast, sat, bloom, vig, rays, time, mb, dof, focus, safe, sharp, flash, grain; uniform vec3 tint, lift; uniform mat4 reproj;
+    this.mComp = pass(/* glsl */`varying vec2 vUv; uniform sampler2D tC, tH, tA, tB, tR; uniform vec2 px, hpx, sun, tan_; uniform float exposure, contrast, sat, bloom, vig, rays, time, mb, dof, focus, safe, sharp, flash, grain; uniform vec3 tint, lift; uniform mat4 reproj, toCar; uniform float flip, dofK, lookOn, panOn; uniform vec2 lookA; uniform vec3 tone, shade, half_;
+      bool inCar(vec2 u, float z){ vec3 p = (toCar * vec4((u * 2. - 1.) * tan_ * z, -z, 1.)).xyz; return all(lessThan(abs(p - vec3(0., half_.y, 0.)), half_ + vec3(.06, -.03, .08))); }
       vec3 aces(vec3 c){ const mat3 A = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777), B = mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); c = A * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); return clamp(B * c, 0., 1.); }
       float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
       vec3 S(vec2 u){ return texture2D(tC, u).rgb; }
@@ -57,10 +62,11 @@ export class Pipeline {
         #endif
         return m; }
       void main(){
-        vec2 u = vUv; float z = textureLod(tH, u, 0.).a; vec3 c = fx(u); float j = ign(gl_FragCoord.xy);
+        vec2 u = vec2(mix(vUv.x, 1. - vUv.x, flip), vUv.y); float z = textureLod(tH, u, 0.).a; vec3 c = fx(u); float j = ign(gl_FragCoord.xy); bool slid = false;
         if (sharp > .01) { vec3 b = .25 * (S(u + vec2(px.x, 0.)) + S(u - vec2(px.x, 0.)) + S(u + vec2(0., px.y)) + S(u - vec2(0., px.y))); vec3 d = c - b; c = max(c + clamp(d, -c * .35, c * .5) * sharp, 0.); }
         if (mb > .01 && z > safe) { float zz = z; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; zz = min(zz, textureLod(tH, u + vec2(cos(a), sin(a)) * px * (i % 2 == 0 ? 3. : 6.), 0.).a); } zz = max(zz, safe); vec4 q = reproj * vec4((u * 2. - 1.) * tan_ * zz, -zz, 1.); vec2 v = (u - (q.xy / q.w * .5 + .5)) * mb; float m = length(v); v *= min(1., .015 / max(m, 1e-5)); vec3 a = c; float w = 1.; for (int i = 1; i < 8; i++) { vec2 s = u - v * (float(i) + (j - .5) * .7) / 7.; float sz = textureLod(tH, s, 0.).a; if (sz < safe) continue; a += S(s); w++; } c = a / w; }
-        if (dof > .01) { float coc = clamp(abs(z - focus) / max(z, .3) * dof, 0., 1.); vec3 a = c; float w = 1.; for (int i = 0; i < 40; i++) { float r = sqrt((float(i) + .5) / 40.), t = float(i) * 2.39996 + j; vec2 s = u + vec2(cos(t) * tan_.y / tan_.x, sin(t)) * r * coc * .022; float sz = textureLod(tH, s, 0.).a; float sc = clamp(abs(sz - focus) / max(sz, .3) * dof, 0., 1.); float k = (sz > z - .4 ? 1. : sc) * smoothstep(r * .5, r * .5 + .15, max(sc, .02) + (sz > z ? coc : 0.)); vec3 q = min(S(s), vec3(20.)); k *= 1. + .25 * min(L(q), 6.); a += q * k; w += k; } c = a / w; }
+        if (panOn > .5 && !inCar(u, z)) { vec4 q = reproj * vec4((u * 2. - 1.) * tan_ * z, -z, 1.); vec2 v = u - (q.xy / q.w * .5 + .5); if (q.w < .05) v = vec2(0.); float m = length(v); v *= min(1., .11 / max(m, 1e-5)); if (m > .0015) { slid = true; vec3 a = c; float w = 1.; for (int i = 0; i < 26; i++) { vec2 s = u + v * ((float(i) + j) / 26. - .5); if (inCar(s, textureLod(tH, s, 0.).a)) continue; a += min(S(s), vec3(30.)); w++; } c = a / w; } }
+        if (dof > .01 && !slid) { float coc = clamp(abs(z - focus) / max(z, .3) * dof, 0., 1.); vec3 a = c; float w = 1.; for (int i = 0; i < 40; i++) { float r = sqrt((float(i) + .5) / 40.), t = float(i) * 2.39996 + j; vec2 s = u + vec2(cos(t) * tan_.y / tan_.x, sin(t)) * r * coc * .022 * dofK; float sz = textureLod(tH, s, 0.).a; float sc = clamp(abs(sz - focus) / max(sz, .3) * dof, 0., 1.); float k = (sz > z - .4 ? 1. : sc) * smoothstep(r * .5, r * .5 + .15, max(sc, .02) + (sz > z ? coc : 0.)); vec3 q = min(S(s), vec3(20.)); k *= 1. + .25 * min(L(q), 6.); a += q * k; w += k; } c = a / w; }
         #ifdef AO
         { float a = 0., w = 0.; for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) { vec2 s = u + (vec2(x, y) - 1.) * hpx * 1.3; float sz = textureLod(tH, s, 0.).a; float k = exp(-abs(sz - z) / (z * .04 + .05)) + 1e-4; a += texture2D(tA, s).r * k; w += k; } a /= w; float lum = L(c); c *= mix(vec3(1.), vec3(a) + (1. - a) * vec3(.06, .045, .03), 1. - smoothstep(1.2, 4., lum)); }
         #endif
@@ -74,10 +80,11 @@ export class Pipeline {
         vec2 q = u - .5; c *= 1. - vig * dot(q, q) * 1.9;
         c = aces(c * 1.12);
         c = pow(c, vec3(1. / 2.2)); c = mix(vec3(.5), c, contrast); float l = L(c); c = mix(vec3(l), c, sat + .12 * (1. - l)); c = clamp(c, 0., 1.);
+        if (lookOn > .5) { float g = L(c); c = mix(vec3(g), c, lookA.x); c = (c - .5) * lookA.y + .5; c = clamp(c * tone + shade * (1. - g) * (1. - g), 0., 1.); }
         c += (j - .5) * (grain + 1. / 255.); c = mix(c, vec3(1.), flash);
         gl_FragColor = vec4(c, 1.); }`,
       { tC: { value: null }, tH: { value: null }, tA: { value: null }, tB: { value: null }, tR: { value: null }, px: { value: new THREE.Vector2() }, hpx: { value: new THREE.Vector2() }, sun: { value: new THREE.Vector2() }, tan_: { value: new THREE.Vector2() },
-        exposure: { value: 1 }, contrast: { value: 1 }, sat: { value: 1 }, bloom: { value: 0 }, vig: { value: 0 }, rays: { value: 0 }, time: { value: 0 }, mb: { value: 0 }, dof: { value: 0 }, focus: { value: 8 }, safe: { value: 7 }, sharp: { value: 0 }, flash: { value: 0 }, grain: { value: 0.012 }, tint: { value: new THREE.Color(1, 1, 1) }, lift: { value: new THREE.Color(0, 0, 0) }, reproj: { value: new THREE.Matrix4() } });
+        exposure: { value: 1 }, contrast: { value: 1 }, sat: { value: 1 }, bloom: { value: 0 }, vig: { value: 0 }, rays: { value: 0 }, time: { value: 0 }, mb: { value: 0 }, dof: { value: 0 }, focus: { value: 8 }, safe: { value: 7 }, sharp: { value: 0 }, flash: { value: 0 }, grain: { value: 0.012 }, tint: { value: new THREE.Color(1, 1, 1) }, lift: { value: new THREE.Color(0, 0, 0) }, reproj: { value: new THREE.Matrix4() }, toCar: { value: new THREE.Matrix4() }, flip: { value: 0 }, dofK: { value: 1 }, lookOn: { value: 0 }, panOn: { value: 0 }, lookA: { value: new THREE.Vector2(1, 1) }, tone: { value: new THREE.Vector3(1, 1, 1) }, shade: { value: new THREE.Vector3() }, half_: { value: new THREE.Vector3(1, 1, 1) } });
   }
 
   configure(q: Quality) {
@@ -101,6 +108,9 @@ export class Pipeline {
     let bw = hw, bh = hh; this.bl = []; for (let i = 0; i < 6; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); this.bl.push(new THREE.WebGLRenderTarget(bw, bh, o)); }
     this.frame = 0;
   }
+  private tm = new THREE.Matrix4();
+  /** Distance to whatever is at a point of the last picture (0 to 1 from the left and from the bottom), or 0 if the device will not say. */
+  depthAt(x: number, y: number) { if (!this.hist) return 0; const b = new Uint16Array(4), H = this.hist; try { this.r.readRenderTargetPixels(H, Math.min(H.width - 1, Math.max(0, Math.round(x * H.width))), Math.min(H.height - 1, Math.max(0, Math.round(y * H.height))), 1, 1, b); } catch { return 0; } const d = THREE.DataUtils.fromHalfFloat(b[3]); return isFinite(d) ? d : 0; }
   private disposeTargets() { if (!this.rt) return; this.rt.depthTexture?.dispose(); for (const t of [this.rt, this.hist, this.ao, this.rays, ...this.bl]) t.dispose(); U.uHist.value = null; }
   private run(m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(t); this.r.render(this.qs, this.cam); }
 
@@ -125,6 +135,8 @@ export class Pipeline {
     u.tC.value = this.rt.texture; u.tH.value = this.hist.texture; u.tA.value = this.ao.texture; u.tB.value = this.bl[0].texture; u.tR.value = this.rays.texture; u.px.value.set(1 / this.w, 1 / this.h); u.hpx.value.set(1 / this.hist.width, 1 / this.hist.height); u.tan_.value.set(tx, ty);
     u.exposure.value = g.exposure * this.expo; u.contrast.value = g.contrast; u.sat.value = g.sat; u.tint.value.copy(g.tint); u.lift.value.copy(g.lift); u.bloom.value = g.bloom; u.vig.value = g.vignette; u.rays.value = q.rays ? g.rays * vis * vis : 0; u.flash.value = this.flash;
     u.mb.value = this.frame > 1 ? this.motionBlur : 0; u.safe.value = this.blurSafe; u.dof.value = this.dof; u.focus.value = this.focus; u.sharp.value = this.scale < 0.98 ? 0.45 : 0.18;
+    u.flip.value = this.flip ? 1 : 0; u.dofK.value = this.dofK; const k = this.look; u.lookOn.value = k ? 1 : 0; u.grain.value = k ? 0.012 + k.grain : 0.012; if (k) { u.lookA.value.set(k.sat, k.con); u.tone.value.fromArray(k.tone); u.shade.value.fromArray(k.shade); u.vig.value = g.vignette + k.vig; }
+    u.panOn.value = this.pan ? 1 : 0; if (this.pan) { const a = this.pan; a.car.updateMatrixWorld(true); u.toCar.value.copy(a.car.matrixWorld).invert().multiply(cam.matrixWorld); u.half_.value.copy(a.half); u.mb.value = 0; this.tm.copy(cam.matrixWorld); this.tm.elements[12] -= a.by.x; this.tm.elements[13] -= a.by.y; this.tm.elements[14] -= a.by.z; this.prevVP.multiplyMatrices(cam.projectionMatrix, this.tm.invert()); }
     u.reproj.value.multiplyMatrices(this.prevVP, cam.matrixWorld); this.prevVP.copy(this.vp);
     this.run(this.mComp, null); this.frame++;
   }

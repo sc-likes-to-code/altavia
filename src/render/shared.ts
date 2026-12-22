@@ -39,7 +39,7 @@ vec3 localLights(vec3 wp, vec3 n){
     vec3 d = wp - uHeadPos[i]; float r2 = dot(d, d); vec3 l = d / sqrt(r2);
     float ca = dot(l, uHeadDir); vec3 rt = normalize(cross(uHeadDir, vec3(0., 1., 0.))); float up = l.y - uHeadDir.y;
     float beam = smoothstep(.80, .985, ca) * (1. - smoothstep(-.012, .03, up) * .93);
-    c += vec3(1., .97, .9) * uHead * beam * 260. / (r2 + 30.) * (max(dot(n, -l), 0.) * .85 + .08);
+    c += vec3(1., .97, .9) * uHead * beam * 430. / (r2 + 30.) * (max(dot(n, -l), 0.) * .85 + .08);
   }
   if (uTail.w > .01) { vec3 d = wp - uTail.xyz; float r2 = dot(d, d); vec3 l = d / sqrt(r2); c += vec3(1., .03, .015) * uTail.w * smoothstep(-.1, .7, dot(l, uTailDir)) / (r2 + 1.2) * (max(dot(n, -l), 0.) * .8 + .1); }
   for (int i = 0; i < 8; i++) { vec4 q = uLamps[i]; if (q.w <= 0.) continue; vec3 d = q.xyz - wp; float r2 = dot(d, d); if (r2 > 900.) continue; float w = 1. - r2 / 900.; c += uLampCol * q.w * w * w / (r2 + 2.5) * (max(dot(n, d / sqrt(r2)), 0.) * .8 + .2); }

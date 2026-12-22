@@ -15,7 +15,7 @@ import { farm, village, windowMaterial } from './village';
 
 interface Chunk { i: number; g: THREE.Group; p: Placed }
 export class World {
-  route = new Route(); props: PropSet[] = []; scatter = new Scatter(); mats!: Mats; group = new THREE.Group(); chunks = new Map<number, Chunk>(); private q!: Quality; private rm!: THREE.Material; private water!: THREE.Mesh; private lives: { group: THREE.Group; update(t: number): void; s0: number; s1: number }[] = []; private peaks!: THREE.Mesh; private lampPos: { x: number; y: number; z: number; s: number }[] = []; private dirty = true; far!: THREE.Group; private fixed: { g: THREE.Object3D; s0: number; s1: number }[] = [];
+  route = new Route(); props: PropSet[] = []; scatter = new Scatter(); mats!: Mats; group = new THREE.Group(); chunks = new Map<number, Chunk>(); private q!: Quality; private rm!: THREE.Material; private water!: THREE.Mesh; private lives: { group: THREE.Group; update(t: number): void; s0: number; s1: number }[] = []; private peaks!: THREE.Mesh; /** Lights that come and go, such as those round the finishing line. */ extra: { x: number; y: number; z: number; s: number; k?: number }[] = []; private lampPos: { x: number; y: number; z: number; s: number; k?: number }[] = []; private dirty = true; far!: THREE.Group; private fixed: { g: THREE.Object3D; s0: number; s1: number }[] = [];
   constructor(private scene: THREE.Scene, private sky: Sky) { scene.add(this.group); }
   async load(q: Quality, tick: () => Promise<void>) {
     this.q = q; const R = this.route; U.uNoise.value = await nrm('tex/noise.png');
@@ -44,7 +44,7 @@ export class World {
   update(cam: THREE.PerspectiveCamera, s: number, dt: number) {
     U.uTime.value += dt; for (const l of this.lives) if ((l.group.visible = s > l.s0 && s < l.s1)) l.update(U.uTime.value); { const m = this.route.n >> 1, c = cam.position; this.peaks.position.set(c.x + (this.route.x[m] - c.x) * 0.16, 0, c.z + (this.route.z[m] - c.z) * 0.16); U.uSnow.value = smooth(205, 318, this.route.roadY(s)); } this.water.position.set(Math.round(cam.position.x / 50) * 50, 0, Math.round(cam.position.z / 50) * 50); this.scatter.update(cam, this.placed(), this.dirty); this.dirty = false;
     const R = 900 * this.q.draw + 300; for (const f of this.fixed) f.g.visible = s > f.s0 - R && s < f.s1 + R * 0.7;
-    lampOn.value = this.sky.lamps; const L = U.uLamps.value; if (this.sky.lamps > 0.02) { const nr = this.lampPos.filter(p => Math.abs(p.s - s) < 60).map(p => ({ p, d: (p.x - cam.position.x) ** 2 + (p.z - cam.position.z) ** 2 })).sort((a, b) => a.d - b.d); for (let i = 0; i < 8; i++) { const k = nr[i]; if (k && k.d < 3600) L[i].set(k.p.x, k.p.y, k.p.z, this.sky.lamps * 7 * smooth(3600, 2200, k.d)); else L[i].w = 0; } } else for (const l of L) l.w = 0;
+    lampOn.value = this.sky.lamps; const L = U.uLamps.value; if (this.sky.lamps > 0.02) { const nr = (this.extra.length ? this.extra.concat(this.lampPos) : this.lampPos).filter(p => Math.abs(p.s - s) < 60).map(p => ({ p, d: (p.x - cam.position.x) ** 2 + (p.z - cam.position.z) ** 2 })).sort((a, b) => a.d - b.d); for (let i = 0; i < 8; i++) { const k = nr[i]; if (k && k.d < 3600) L[i].set(k.p.x, k.p.y, k.p.z, this.sky.lamps * 7 * (k.p.k ?? 1) * smooth(3600, 2200, k.d)); else L[i].w = 0; } } else for (const l of L) l.w = 0;
   }
   private *placed() { for (const c of this.chunks.values()) yield c.p; }
 }

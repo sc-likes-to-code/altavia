@@ -11,7 +11,7 @@ export const LEVELS: Record<Level, { label: string; k: number; note: string }> =
 export const NAMES = ['L. Ferrante', 'G. Aldini', 'M. Corvi', 'S. Bellandi', 'R. Tessaro', 'E. Vanzetti', 'P. Morandi', 'C. Lisci'];
 export const fmt = (t: number, sign = false) => { if (!isFinite(t) || t > 9e8) return '–:––.––'; const a = Math.abs(t), m = Math.floor(a / 60), s = a - m * 60; return (sign ? (t < 0 ? '−' : '+') : '') + (m || !sign ? `${m}:${s < 10 ? '0' : ''}` : '') + s.toFixed(2); };
 
-export interface Rival { v: Vehicle; m: CarModel; d: Driver; name: string; done: number; pass: number; remote?: boolean }
+export interface Rival { v: Vehicle; m: CarModel; d: Driver; name: string; done: number; pass: number; remote?: boolean; /** Not on the podium. */ hide?: boolean }
 /** Runs an AI car round the rest of the field without ramming anyone. */
 export function rivalStep(r: Rival, field: Vehicle[], dt: number, k: number, cap: number) {
   const v = r.v; let gap = 1e3, gv = 0, bias = 0; for (const o of field) { if (o === v) continue; const d = o.s - v.s; if (d > -4.5 && d < 45 && Math.abs(o.u) < 200) { const ahead = d > 3.5, close = Math.abs(o.l - v.l) < 1.95; if (ahead && o.u < v.u + 3 && d < 6 + v.u * 0.9) { const room = o.l > 0 ? -1 : 1; bias = room * 2.35 - (Math.abs(o.l) < 0.4 ? 0 : 0); if (close) { const g = d - 4.6; if (g < gap) { gap = g; gv = Math.max(0, o.u); } } } else if (!ahead && Math.abs(o.l - v.l) < 2.3) bias = o.l > v.l ? -1.5 : 1.5; } }
@@ -29,8 +29,13 @@ export class Race {
 /** Best runs and the ghost that replays them. Stored on the device. */
 export interface GhostRun { t: number; car: number; d: number[]; splits: number[] }
 const K = 'altavia.runs.v1'; let runs: Record<string, GhostRun> = {}; try { runs = JSON.parse(localStorage.getItem(K) || '{}'); } catch { /* storage blocked */ }
-export const best = (id: string) => runs[id]; export const clearRuns = () => { runs = {}; try { localStorage.removeItem(K); } catch { /* storage blocked */ } };
+export const best = (id: string) => runs[id]; export const clearRuns = () => { runs = {}; honours = {}; try { localStorage.removeItem(K); localStorage.removeItem(HK); } catch { /* storage blocked */ } };
 export function saveRun(id: string, r: GhostRun) { const b = runs[id]; if (b && b.t <= r.t) return false; runs[id] = r; try { localStorage.setItem(K, JSON.stringify(runs)); } catch { /* storage full */ } return true; }
+/** Best finishing place on each road at each level. */
+const HK = 'altavia.honours.v1'; let honours: Record<string, number> = {}; try { honours = JSON.parse(localStorage.getItem(HK) || '{}'); } catch { /* storage blocked */ }
+export const honour = (stage: string, level: Level) => honours[`${stage}.${level}`] || 0;
+/** Saves a place and says whether it beats the old one. */
+export function saveHonour(stage: string, level: Level, place: number) { const k = `${stage}.${level}`, was = honours[k] || 0; if (was && was <= place) return false; honours[k] = place; try { localStorage.setItem(HK, JSON.stringify(honours)); } catch { /* storage full */ } return true; }
 export class Trial {
   t = -3.6; state: 'grid' | 'run' | 'done' = 'grid'; rec: number[] = []; splits: number[] = []; marks: number[]; s0: number; s1: number; private n = 0; ghost?: GhostRun; delta = 0; hasDelta = false; key: string; dirty = false;
   constructor(public stage: StageInfo, public car: number, wet: boolean, roadEnd: number) { this.s0 = Math.max(70, stage.s0 + 46); this.s1 = Math.min(stage.s1 - 30, roadEnd - 330); this.key = `${stage.id}.${car}${wet ? '.wet' : ''}`; this.ghost = best(this.key); this.marks = [1, 2, 3, 4].map(i => lerp(this.s0, this.s1, i / 4)); }

@@ -49,6 +49,8 @@ export class CarModel {
     this.blurMat.opacity = fast * 0.85; const hide = fast > 0.97; for (const b of this.blurs) b.visible = fast > 0.02; void hide; if (L.st) L.st.rotation.z = -v.steer * 7.5;
     const D = v.dmg; this.u.uDmg.value.set(D.front, D.rear, D.left, D.right); this.brakeL += ((v.brake > 0.04 && v.gear >= 0 ? 1 : 0) - this.brakeL) * Math.min(1, dt * 25);
   }
+  /** Blurs the wheels as if rolling, for photos of a parked car. */
+  spin(k: number) { if (k <= 0) return; this.blurMat.opacity = Math.max(this.blurMat.opacity, 0.85 * smooth(0, 0.5, k)); for (const b of this.blurs) b.visible = true; }
   lights(head: number) { this.head = head; this.u.uHeadL.value = head; this.u.uTailL.value = 0.25 + head * 0.9 + this.brakeL * 6.5; }
   dispose() { this.far?.geometry.dispose(); this.root.removeFromParent(); for (const k in this.mats) this.mats[k].dispose(); }
 }

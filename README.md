@@ -8,11 +8,13 @@ An alpine driving game that runs in the browser, on phones and PCs. One 24.9 km 
 
 - **Free drive** with traffic and light that changes along the road, from after-rain to night
 - **Road race** against rivals at three levels, and **time trial** against the ghost of your best run
+- **A proper finish**: a start and finish arch at every stage, slow motion over the line, confetti and fireworks for the first three, a podium, medals, and your best result kept for each stage
 - **Drive or race with a friend** on any two devices, by code or link
 - **Three cars** modelled for this game: Serano GT-S, Serano Vento R and the 1974 Classica 2900
 - **Garage**: any paint colour, five finishes, stripes, six wheel designs, leather, tint, number plate, engine stages, tyres, wing and chassis set-up
 - **Seven skies, rain, snow on the pass, and wet roads** with screen-space reflections
-- **Six cameras**, including a driver's seat with live instruments, plus a rear-view mirror and a photo mode with focus and depth of field
+- **Six cameras**, including a driver's seat with live instruments, plus a rear-view mirror and a rear camera with guide lines for reversing
+- **Photo mode** with ten ready-made angles, free movement, focus, background blur, speed blur, nine looks, seven picture shapes, captions and borders, a choice of time of day, and a four-view sheet
 - **Damage** you can see and feel, with repair
 
 ## Controls
@@ -23,11 +25,12 @@ An alpine driving game that runs in the browser, on phones and PCs. One 24.9 km 
 | Accelerate, brake | W S or up and down | Triggers |
 | Handbrake | Space | A |
 | Gears (manual) | E and Q | Bumpers |
-| Camera, look back | C, B | Y, right stick press |
+| Camera | C | Y |
+| Rear camera: while held, on or off | B, X | Right stick press |
 | Return to road | R | B |
 | Lights, horn, cruise | L, H, K | D-pad up, left stick press, X |
 | Mirror, drive mode | V, T | D-pad down, left |
-| Map, photo mode, radio | M, P, N | View |
+| Map, photo mode, quick photo, radio | M, P, O, N | View |
 | Pause | Esc | Menu |
 
 Every key can be changed in Settings. On a phone, choose slider, buttons, wheel or tilt steering, and set the size, opacity and side of the controls.
@@ -41,7 +44,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the site to `dist`. `npm test` checks the road geometry, that everything at the roadside is solid, and drives every car through performance laps, crashes and some deliberately bad driving.
+`npm run build` writes the site to `dist`. `npm test` checks the road geometry, that everything at the roadside is solid, that the finish and the photo angles fit everywhere on the road, and drives every car through performance laps, crashes and some deliberately bad driving.
 
 ## Driving with a friend
 
