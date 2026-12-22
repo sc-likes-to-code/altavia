@@ -10,7 +10,7 @@ From [Poly Haven](https://polyhaven.com), released under CC0. They were re-grade
 
 **Rocks:** mountainside, namaqualand_cliff_01, namaqualand_cliff_02, rock_face_01, rock_face_02, boulder_01, rock_moss_set_01
 
-**Plants and foliage:** jacaranda_tree, tree_small_02, island_tree_01, grass_medium_01, grass_medium_02, fern_02, shrub_01, shrub_02, shrub_04
+**Plants and foliage:** jacaranda_tree, tree_small_02, island_tree_01, grass_medium_01, grass_medium_02, fern_02, shrub_01, shrub_02, shrub_04, periwinkle_plant
 
 **Skies:** kloppenheim_06, kloofendal_48d_partly_cloudy, citrus_orchard, belfast_sunset, qwantani_dusk_2, kloppenheim_02, kloofendal_overcast (pure sky versions)
 

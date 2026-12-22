@@ -1,8 +1,8 @@
 export interface Quality { name: string; dpr: number; msaa: number; shadow: number; shadowDist: number; ssr: number; ao: number; bloom: boolean; rays: boolean; draw: number; density: number; tex: number; grass: number }
 export type QName = 'low' | 'medium' | 'high' | 'ultra';
 export const QUALITY: Record<QName, Quality> = {
-  low: { name: 'Low', dpr: 1, msaa: 0, shadow: 1024, shadowDist: 90, ssr: 0, ao: 0, bloom: true, rays: false, draw: 0.55, density: 0.5, tex: 512, grass: 0.25 },
-  medium: { name: 'Medium', dpr: 1.35, msaa: 2, shadow: 1024, shadowDist: 130, ssr: 1, ao: 0, bloom: true, rays: true, draw: 0.75, density: 0.75, tex: 1024, grass: 0.5 },
+  low: { name: 'Low', dpr: 1, msaa: 2, shadow: 1024, shadowDist: 90, ssr: 0, ao: 0, bloom: true, rays: false, draw: 0.55, density: 0.5, tex: 512, grass: 0.25 },
+  medium: { name: 'Medium', dpr: 1.35, msaa: 4, shadow: 1024, shadowDist: 130, ssr: 1, ao: 0, bloom: true, rays: true, draw: 0.75, density: 0.75, tex: 1024, grass: 0.5 },
   high: { name: 'High', dpr: 1.75, msaa: 4, shadow: 2048, shadowDist: 190, ssr: 2, ao: 1, bloom: true, rays: true, draw: 1, density: 1, tex: 1024, grass: 1 },
   ultra: { name: 'Ultra', dpr: 2, msaa: 4, shadow: 4096, shadowDist: 260, ssr: 2, ao: 2, bloom: true, rays: true, draw: 1.35, density: 1.15, tex: 2048, grass: 1.5 },
 };
