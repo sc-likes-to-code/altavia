@@ -28,7 +28,7 @@ export async function roadMaterial() {
       float dash = smoothstep(.06 + px, .06 - px * .3, abs(l)) * smoothstep(0., .04 + ps, 2.25 - abs(mod(s, 9.) - 4.5)); float mk = max(edge, dash) * mix(.55, 1., wear);
       c = mix(c, vec3(.62, .61, .57) * (.82 + .25 * nz2.r), mk * .92); ro = mix(ro, .55, mk);
       // water: thin film everywhere when wet, standing puddles in the dips
-      float low = nz.g * .62 + nz3.r * .38 + .10 * tr + .07 * smoothstep(2.6, 4.2, al) - .02; float lvl = uWet * (1. - vR.z); float pud = smoothstep(.0, .05, low - mix(1.05, .54, lvl)) * smoothstep(.02, .2, lvl);
+      float low = nz.g * .62 + nz3.r * .38 + .10 * tr + .07 * smoothstep(2.6, 4.2, al) - .02; float lvl = uWet * (1. - vR.z); float pud = smoothstep(.0, .05, low - mix(1.05, .47, lvl)) * smoothstep(.02, .2, lvl);
       float film = lvl * (1. - .35 * tr); c *= 1. - .48 * max(film, pud); ro = mix(ro, .36, film * .8); ro = mix(ro, .035, pud); bump *= 1. - pud * .985; bump *= 1. - .35 * film;
       if (uRain > .01 && dist < 45.) { vec2 g = vWP.xz * 3.; vec2 id = floor(g), f = fract(g) - .5; float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 4375.5), t = fract(uTime * 1.6 + h); float r = length(f + (h - .5) * .5) - t * .42; bump += normalize(f + 1e-4) * sin(r * 50.) * exp(-r * r * 260.) * (1. - t) * uRain * max(pud, film * .5) * .8; }
       vec3 N = normalize(vWN); vec3 T = normalize(cross(N, vec3(0., 0., 1.))); vec3 B = cross(N, T); gN = normalize(N + (T * bump.x - B * bump.y) * .75); gR = ro; gPud = max(pud, film * .45); gEm = vec3(0.);

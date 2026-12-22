@@ -9,13 +9,13 @@ def atlas(cells, path, cols=4, res=512):
     for i, (f, g) in enumerate(cells):
         a = cv2.imread(f'{BAKE}/{f}.png', -1).astype(np.float32) / 255; a = a[:, ::-1] if g.get('flip') else a; a = cv2.resize(a, (res, res), interpolation=cv2.INTER_AREA)
         rgb, al = a[..., :3], a[..., 3:]; m = rgb.mean(2, keepdims=True); rgb = np.maximum(m + (rgb - m) * g.get('sat', 1), 0) * np.array(g.get('tint', (1, 1, 1))[::-1]) * g.get('gain', 1)
-        rgb = rgb * al; w = al.copy(); acc = rgb.copy(); ww = w.copy()           # bleed colour under the alpha
+        tw = np.clip((rgb[..., 2:] / np.maximum(rgb[..., 1:2], 1e-3) - 1.02) / .22, 0, 1) if g.get('twig') else 0; rgb = rgb * (1 - tw) + rgb.mean(2, keepdims=True) * np.array((.40, .46, .52)) * tw; rgb = rgb * al; w = al.copy(); acc = rgb.copy(); ww = w.copy()           # bleed colour under the alpha
         for s in (2, 6, 18, 50): acc += cv2.GaussianBlur(rgb, (0, 0), s) * .02 / s; ww += cv2.GaussianBlur(w, (0, 0), s)[..., None] * .02 / s
         rgb = acc / np.maximum(ww, 1e-6); e = 6; al[:e] = al[-e:] = 0; al[:, :e] = al[:, -e:] = 0; al = np.clip((al - .08) * 1.15, 0, 1)
         if g.get('ground'): pass
         y, x = i // cols * res, i % cols * res; A[y:y + res, x:x + res] = np.dstack([rgb, al])
     cv2.imwrite(path, (np.clip(A, 0, 1) * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88]); print(path, A.shape)
-G = dict(gain=1.35, tint=(1.12, 1, .55), sat=.9)
+G = dict(gain=1.35, tint=(1.04, 1, .55), sat=.85, twig=1)
 atlas([('small_0', G), ('small_1', G), ('small_2', G), ('small_3', G), ('fir_0', dict(gain=.95, tint=(.9, 1, .85))), ('fir_1', dict(gain=.95, tint=(.9, 1, .85))), ('fir_0', dict(gain=.8, tint=(.9, 1, .9), flip=1)), ('olive_0', dict(gain=1.05, sat=.8))], f'{TEX}/foliage.webp')
 atlas([('plant_0', dict(gain=1.25, tint=(1, 1, .8), ground=1)), ('plant_1', dict(gain=1.35, tint=(1.05, 1, .7), ground=1)), ('plant_2', dict(gain=1.25, ground=1)), ('plant_3', dict(gain=.9, sat=.85, ground=1)), ('plant_4', dict(gain=1.1, ground=1)), ('plant_5', dict(gain=1.05, sat=.85, ground=1)), ('plant_6', dict(gain=1.0, ground=1)), ('plant_7', dict(gain=1.3, tint=(1.1, 1, .7), ground=1))], f'{TEX}/plants.webp')
 # ---------- geometry helpers ----------
@@ -44,7 +44,7 @@ def curve(a, b, sag, n, rs, wob=.12):
     a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b - a); o = rs.normal(0, wob * L, 3) * [1, 1, .4]; t = np.linspace(0, 1, n)[:, None]; return a + (b - a) * t + (o + np.array([0, 0, sag * L])) * (4 * t * (1 - t)) * .5
 YUP = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
 # ---------- species ----------
-def broad(seed, H=13., spread=4.4, lumps=12, cards=13, lod=0, base=.30, cells=(0, 1, 2, 3), csize=2.7, r0=.26):
+def broad(seed, H=13., spread=4.4, lumps=12, cards=13, lod=0, base=.30, cells=(0, 1, 2, 3), csize=2.15, r0=.26):
     rs = np.random.default_rng(seed); T, F = Mesh(), Mesh(); lean = rs.normal(0, .5, 2); top = np.array([lean[0], lean[1], H * .72]); trunk = curve((0, 0, -.6), top, 0, 9, rs, .05); rad = r0 * np.linspace(1, .28, 9); rad[0] *= 1.7; rad[1] *= 1.12
     tube(T, trunk if lod == 0 else trunk[::4], rad if lod == 0 else rad[::4], 9 if lod == 0 else 5, np.linspace(0, .25, 9) if lod == 0 else np.linspace(0, .25, 9)[::4])
     cc = np.array([lean[0] * .8, lean[1] * .8, H * (base + 1) / 2]); hz = H * (1 - base) / 2; C = []
@@ -55,7 +55,7 @@ def broad(seed, H=13., spread=4.4, lumps=12, cards=13, lod=0, base=.30, cells=(0
     for c in C:
         i = int(np.clip((c[2] - 2) / H * 9, 2, 7)); 
         if lod == 0: b = curve(trunk[i], c, -.1, 5, rs, .08); tube(T, b, np.linspace(rad[i] * .62, .035, 5), 5, np.linspace(.1, .5, 5))
-        R = spread * rs.uniform(.36, .47); n = cards if lod == 0 else 4; sz = csize if lod == 0 else csize * 1.65
+        R = spread * rs.uniform(.33, .55); n = cards if lod == 0 else 4; sz = csize if lod == 0 else csize * 2.05
         for q in range(n):
             z = 1 - 2 * (q + .5) / n; a = q * 2.39996 + rs.uniform(0, 6.28) * .3; d = np.array([math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z * .85 + .1]); p = c + d * R * rs.uniform(.55, 1.0) * (1 if lod == 0 else .6); o = nz(nz(p - cc) + d * .8 + rs.normal(0, .35, 3)); up = nz(np.array([0, 0, 1.]) - o * o[2] + rs.normal(0, .25, 3)); right = np.cross(up, o); s = sz * rs.uniform(.8, 1.2)
             card(F, p, right, up, s, s, cells[rs.integers(len(cells))], (cc - [0, 0, hz * .4],), .55, rs.random(), ao, .16, 2 if lod == 0 else 1, .72, rs.random() < .5)
@@ -100,7 +100,7 @@ g = Glb()
 def put(name, prims):
     q = [(m, YUP(P), YUP(N), U, I, X) for m, P, N, U, I, X in prims]; g.add(name, q); print(name, sum(len(p[4]) for p in prims), end=' ')
 for l in (0, 1):
-    put(f'broadA_{l}', broad(3, 13.5, 4.6, 12, 13, l)); put(f'broadB_{l}', broad(8, 11., 4.9, 11, 13, l, .24)); put(f'broadC_{l}', broad(15, 16.5, 4.3, 14, 12, l, .36, r0=.3)); put(f'firA_{l}', fir(2, 19., 3.2, l)); put(f'firB_{l}', fir(5, 14.5, 2.8, l, .05)); put(f'cypress_{l}', cypress(4, 11.5, 1.25, l)); put(f'umbrella_{l}', umbrella(6, 12.5, 4.8, l)); put(f'olive_{l}', broad(21, 6., 2.6, 8, 11, l, .32, (7, 7, 7, 1), 1.7, .22))
+    put(f'broadA_{l}', broad(3, 13.5, 4.9, 14, 16, l)); put(f'broadB_{l}', broad(8, 11., 5.2, 13, 16, l, .22)); put(f'broadC_{l}', broad(15, 16.5, 4.7, 16, 15, l, .32, r0=.3)); put(f'firA_{l}', fir(2, 19., 3.2, l)); put(f'firB_{l}', fir(5, 14.5, 2.8, l, .05)); put(f'cypress_{l}', cypress(4, 11.5, 1.25, l)); put(f'umbrella_{l}', umbrella(6, 12.5, 4.8, l)); put(f'olive_{l}', broad(21, 6., 2.6, 8, 11, l, .32, (7, 7, 7, 1), 1.7, .22))
 put('bushA', bush(1)); put('bushB', bush(2, 1.25, 1.1, 20, (7, 7, 1))); put('bushC', bush(3, .8, 1.6, 18))
 for i, (ci, w, h, n) in enumerate([(0, 1.15, 1.15, 3), (1, .95, .95, 3), (2, 1.15, 1.15, 3), (3, 1., 1., 3), (4, 1.6, 1.6, 3), (5, .85, .85, 3), (6, .9, .9, 3), (7, .7, .7, 3)]): put(f'plant{i}', tuft(ci, w, h, n, i))
 g.save(OUT); print()
