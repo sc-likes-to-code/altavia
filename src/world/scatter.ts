@@ -47,10 +47,10 @@ export class Scatter {
       if (k.shadow && g1) { const leafy = geo[g1].some(p => p.mat === 'leaf'); if (leafy) k.sh = geo[g1].map((p, i) => { const src = k.lod0[Math.min(i, k.lod0.length - 1)]; const mt = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, map: p.mat === 'leaf' ? leaf : null, alphaTest: p.mat === 'leaf' ? 0.4 : 0, side: THREE.DoubleSide }); const im = new THREE.InstancedMesh(p.g, mt, 1); im.instanceMatrix = src.instanceMatrix; im.castShadow = true; im.frustumCulled = false; im.count = 0; this.group.add(im); return im; }); else for (const im of k.lod0) im.castShadow = true; }
     };
     for (const t of ['broadA', 'broadB', 'broadC', 'firA', 'firB', 'cypress', 'umbrella', 'olive']) add(t, { near: 48, far: 950, cap: 1400 }, t + '_0', t + '_1');
-    for (const t of ['bushA', 'bushB', 'bushC']) add(t, { near: 170, far: 170, shadow: false, cap: 900 }, t);
+    for (const t of ['bushA', 'bushB', 'bushC']) add(t, { near: 150, far: 150, shadow: false, cap: 1500 }, t);
     for (const t of ['mountain', 'cliffB', 'blocks', 'faceA', 'faceB']) add(t, { near: 85, far: 700, cap: 160 }, t + '_0', t + '_1');
     for (const t of ['mossy0', 'mossy1', 'mossy2', 'boulder']) add(t, { near: 40, far: 260, cap: 420 }, t + '_0', t + '_1');
-    for (let i = 0; i < 8; i++) add('plant' + i, { near: 62, far: 62, shadow: false, cap: 1500, grass: true }, 'plant' + i);
+    for (let i = 0; i < 8; i++) add('plant' + i, { near: 62, far: 62, shadow: false, cap: 2600, grass: true }, 'plant' + i);
     this.group.matrixAutoUpdate = false;
   }
   configure(q: Quality) {
@@ -77,6 +77,10 @@ export class Scatter {
         const x = r(), edge = al < 13; let k: string; if (x < con * (edge ? 0.4 : 0.9)) k = r() < 0.6 ? 'firA' : 'firB'; else k = r() < 0.4 ? 'broadA' : r() < 0.6 ? 'broadB' : 'broadC';
         const sz = 0.74 + r() * 0.5; put(k, s, l, sz, 0.35, undefined, 0.09, k[0] === 'f' ? col.setRGB(0.86 + r() * 0.3, 0.9 + r() * 0.2, 0.86 + r() * 0.2) : leafTint(route.e('autumn', s), s, l));
       }
+      // big trees right behind the verge, in loose groups so the views stay open between them
+      const na = Math.round(9 * density); for (let i = 0; i < na; i++) { const s = s0 + (i + 0.15 + r() * 0.7) * CH / na, can = route.e('canopy', s), g = noise(s / 46 + side * 3.3, 8.1); if (g < (side > 0 ? 0.1 : -0.02) - can * 1.1 || struct(s, side * 9) || route.gorge(s) > 0.2) continue; const cl = side > 0 ? route.e('cliff', s) : 0; if (cl > 7) continue; const x = r(), con = route.e('conifer', s); put(x < con * 0.35 ? 'firB' : x < 0.62 ? 'broadA' : 'broadC', s, side * (HALF + 3.3 + r() * 2.6), 0.62 + r() * 0.34, 0.35, undefined, 0.1, x < con * 0.35 ? col.setRGB(0.95, 1, 0.92) : leafTint(route.e('autumn', s), s, side * 9)); }
+      // undergrowth: low shrubs packed along the foot of the slope
+      const nu = Math.round(46 * density); for (let i = 0; i < nu; i++) { const s = s0 + r() * CH, al = HALF + (side > 0 ? 2.1 : 2.6) + Math.pow(r(), 1.5) * 8, l = side * al; if (noise(s / 13 + side * 7, al / 5) < -0.18 || struct(s, l) || route.gorge(s) > 0.4) continue; put(['bushA', 'bushB', 'bushC'][(r() * 3) | 0], s, l, 0.3 + r() * 0.42, 0.06, undefined, 0.3, leafTint(route.e('autumn', s) * 0.4, s, l)); }
       // hedge-line bushes
       const nb = Math.round((10 + tr * 15) * density); for (let i = 0; i < nb; i++) { const s = s0 + r() * CH, al = HALF + 2.9 + Math.pow(r(), 1.8) * 26, l = side * al; if (struct(s, l)) continue; if (side > 0 && route.e('cliff', s) > 9 && al < HALF + 4) continue; put(['bushA', 'bushB', 'bushC'][(r() * 3) | 0], s, l, 0.7 + r() * 0.9, 0.12, undefined, 0.2, leafTint(route.e('autumn', s) * 0.45, s, l)); }
     }
@@ -96,10 +100,10 @@ export class Scatter {
     // --- loose rock
     const nr = Math.round((14 + route.e('cliff', mid) * 1.2) * density); for (let i = 0; i < nr; i++) { const s = s0 + r() * CH, side = r() < 0.72 ? 1 : -1, l = side * (HALF + 1.75 + Math.pow(r(), 2.2) * 24); if (struct(s, l)) continue; const near = Math.abs(l) < HALF + 3; put(r() < 0.22 ? 'boulder' : 'mossy' + ((r() * 3) | 0), s, l, near ? 0.16 + r() * 0.3 : 0.3 + r() * r() * 1.5, 0.1, undefined, 1.0); }
     // --- ground cover, dense by the verge
-    const ng = Math.round(620 * grass); for (let i = 0; i < ng; i++) {
-      const s = s0 + r() * CH, side = r() < 0.55 ? 1 : -1, al = HALF + 0.55 + Math.pow(r(), 1.9) * 21, l = side * al; if (al < 6 && side < 0 && r() < 0.35) continue; if (struct(s, l) && !(route.inside('arch', s, 4) || route.inside('viaduct', s, 4))) continue; if (route.gorge(s) > 0.5) continue;
+    const ng = Math.round(1150 * grass); for (let i = 0; i < ng; i++) {
+      const s = s0 + r() * CH, side = r() < 0.55 ? 1 : -1, al = HALF + 0.55 + Math.pow(r(), 1.7) * 17, l = side * al; if (al < 6 && side < 0 && r() < 0.35) continue; if (struct(s, l) && !(route.inside('arch', s, 4) || route.inside('viaduct', s, 4))) continue; if (route.gorge(s) > 0.5) continue;
       const c = noise(s / 17 + side * 5, l / 9), d = noise(s / 41, l / 23 + 7); let t: number; const x = r(); if (c > 0.22) t = x < 0.75 ? 0 : 4; else if (c < -0.25) t = x < 0.55 ? 2 : x < 0.8 ? 7 : 3; else t = x < 0.52 ? 1 : x < 0.8 ? 0 : x < 0.9 ? 6 : 3; if (d > 0.42 && x < 0.5) t = 5;
-      const v = 0.8 + r() * 0.4, au = route.e('autumn', s); put('plant' + t, s, l, (al < 6.3 ? 0.55 : 0.75) + r() * 0.55, 0.03, undefined, 0.16, t < 2 ? col.setRGB(v * (1.05 + au * 0.35 * r()), v, v * 0.82) : col.setRGB(v, v, v * 0.95));
+      const v = 0.8 + r() * 0.4, au = route.e('autumn', s); put('plant' + t, s, l, (al < 6.3 ? 0.7 : 1.0) + r() * 0.6, 0.03, undefined, 0.16, t < 2 ? col.setRGB(v * (1.05 + au * 0.35 * r()), v, v * 0.82) : col.setRGB(v, v, v * 0.95));
     }
     return { n: T.length, type: Uint8Array.from(T), m: Float32Array.from(M), c: Float32Array.from(C) };
   }
