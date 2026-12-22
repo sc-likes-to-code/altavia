@@ -13,9 +13,9 @@ for (const lv of levels.split(',')) {
       const idx = new Uint32Array(I.getArray()), pos = new Float32Array(P.getArray()), nor = new Float32Array(N.getArray()); const e = E * (W[mat] || 1);
       const [r] = Z.simplifyWithAttributes(idx, pos, 3, nor, 3, mat === 'paint' || mat === 'glass' ? [e * 9, e * 9, e * 9].map(v => Math.min(.05, v)) : [.004, .004, .004], null, 0, e, ['ErrorAbsolute', 'Prune']);
       const [remap, cnt] = Z.compactMesh(r); if (!r.length) { p.dispose(); continue; }
-      for (const s of p.listSemantics()) { const a = p.getAttribute(s), w = a.getElementSize(), A = a.getArray(), B = new Float32Array(cnt * w); for (let i = 0; i < remap.length; i++) if (remap[i] !== 0xffffffff) for (let c = 0; c < w; c++) B[remap[i] * w + c] = A[i * w + c]; p.setAttribute(s, doc.createAccessor().setType(a.getType()).setArray(B)); }
+      for (const s of p.listSemantics()) { if (s.startsWith('TEX') && !/plate|script|gauges|nav/.test(mat)) { p.setAttribute(s, null); continue; } const a = p.getAttribute(s), w = a.getElementSize(), A = a.getArray(), B = new Float32Array(cnt * w); for (let i = 0; i < remap.length; i++) if (remap[i] !== 0xffffffff) for (let c = 0; c < w; c++) B[remap[i] * w + c] = A[i * w + c]; p.setAttribute(s, doc.createAccessor().setType(a.getType()).setArray(B)); }
       p.setIndices(doc.createAccessor().setType('SCALAR').setArray(r)); n += r.length / 3; by[mat] = (by[mat] || 0) + r.length / 3;
     }
   }
-  const { prune } = await import('@gltf-transform/functions'); await doc.transform(prune()); await io.write(`${out}_${k}.glb`, doc); console.log(`${out.split('/').pop()}_${k}`, n, 'tris', Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 9).map(e => e.join(':')).join(' ')); k++;
+  const { prune } = await import('@gltf-transform/functions'); await doc.transform(prune({ keepAttributes: true })); await io.write(`${out}_${k}.glb`, doc); console.log(`${out.split('/').pop()}_${k}`, n, 'tris', Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 9).map(e => e.join(':')).join(' ')); k++;
 }
