@@ -41,7 +41,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the site to `dist`. `npm test` checks the road geometry and drives every car through performance and lap checks.
+`npm run build` writes the site to `dist`. `npm test` checks the road geometry, that everything at the roadside is solid, and drives every car through performance laps, crashes and some deliberately bad driving.
 
 ## Driving with a friend
 
