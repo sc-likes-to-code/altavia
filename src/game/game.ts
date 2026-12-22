@@ -5,6 +5,7 @@ import { clamp, damp, lerp, smooth, wrapPi } from '../core/math';
 import { autoQuality, isTouch, onSetting, own, QName, QUALITY, Quality, saveSettings, setSetting, settings } from '../core/settings';
 import { onProgress, setMaxTex } from '../core/assets';
 import { Pipeline } from '../render/pipeline';
+import { Scaler } from '../render/scaler';
 import { Reflector } from '../render/reflect';
 import { FOG_GLSL, U } from '../render/shared';
 import { Sky, MOODS } from '../world/sky';
@@ -50,7 +51,7 @@ export class Game {
   private tryStart() { const r = this.race; if (!this.link.host || !r?.hold || !this.readyMe || !this.readyThem) return; this.link.send({ k: 'start' }); r.hold = false; r.t = -3.6; }
   /** Puts you a car's length or two behind your friend. */
   catchUp() { const f = this.friend; if (!f?.seen || this.mode === 'race') return; this.v.repair(); this.v.place(clamp(f.v.s - 16, 40, this.world.route.length - 60), LANE, Math.max(0, Math.min(f.v.u, 30))); this.world.stream(this.v.s, 99); this.rig.reset(); this.setScreen('drive'); }
-  private last = 0; private lowT = 0; private hiT = 0; private crashT = 0; private swap = 0; private jIdx = -1; private lapDist = 0; private bestSet = false; private fade = false; private gearWas = 1; private horn = false; private drift = 0; private driftA = 0; private missWas = 0; private thunder = 9; private flash = 0; photo = { fov: 38, dof: 0, focus: 6, exp: 1, roll: 0, x: 0, y: 1.2, z: 5, yaw: 0, pitch: 0 }; private stats = { n: 0, t: 0 }; frames = 0; onFrame: ((dt: number) => void)[] = []; loadF = 0;
+  private last = 0; private scaler = new Scaler(); private crashT = 0; private swap = 0; private jIdx = -1; private lapDist = 0; private bestSet = false; private fade = false; private gearWas = 1; private horn = false; private drift = 0; private driftA = 0; private missWas = 0; private thunder = 9; private flash = 0; photo = { fov: 38, dof: 0, focus: 6, exp: 1, roll: 0, x: 0, y: 1.2, z: 5, yaw: 0, pitch: 0 }; private stats = { n: 0, t: 0 }; frames = 0; onFrame: ((dt: number) => void)[] = []; loadF = 0;
   constructor(public canvas: HTMLCanvasElement) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false; this.pipe = new Pipeline(r); this.refl = new Reflector(r); REFL.uCube = this.refl.tex as any; REFL.uCubeOn = this.refl.on;
     this.sky = new Sky(r, this.scene, this.pipe); this.world = new World(this.scene, this.sky); this.input = new Input(canvas); this.input.on = a => this.action(a); this.input.enabled = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.paused = true; document.getElementById('ctxlost')?.removeAttribute('hidden'); });
@@ -59,7 +60,7 @@ export class Game {
   pickQuality() { const q = settings.quality === 'auto' ? autoQuality(this.r.getContext() as WebGL2RenderingContext) : settings.quality; this.qname = q; const o = new URLSearchParams(location.search); this.q = { ...QUALITY[q], bloom: settings.bloom && QUALITY[q].bloom }; if (o.has('aa')) this.q.msaa = +o.get('aa')!; return this.q; }
   private rich() { return this.qname === 'low' ? 0 : this.qname === 'medium' ? 1 : 2; }
   private setLook() { this.pipe.motionBlur = settings.reducedMotion ? 0 : settings.motionBlur * (this.qname === 'low' ? 0 : 1); if (this.q.bloom !== (settings.bloom && QUALITY[this.qname].bloom)) { this.q.bloom = settings.bloom && QUALITY[this.qname].bloom; this.pipe.configure(this.q); } }
-  private applyQ() { const q = this.q; this.pipe.configure(q); this.pipe.scale = 1; this.sky.shadow(q.shadow, q.shadowDist); this.refl.size(this.qname === 'ultra' ? 256 : this.qname === 'high' ? 128 : this.qname === 'medium' && !isTouch ? 64 : 0); this.refl.every = this.qname === 'medium' ? 2 : 1; this.setLook(); if (this.fx) this.fx.level = this.qname === 'low' ? 0.45 : this.qname === 'medium' ? 0.75 : 1; }
+  private applyQ() { const q = this.q; this.pipe.configure(q); this.scaler.reset(); this.pipe.scale = 1; this.sky.shadow(q.shadow, q.shadowDist); this.refl.size(this.qname === 'ultra' ? 256 : this.qname === 'high' ? 128 : this.qname === 'medium' && !isTouch ? 64 : 0); this.refl.every = this.qname === 'medium' ? 2 : 1; this.setLook(); if (this.fx) this.fx.level = this.qname === 'low' ? 0.45 : this.qname === 'medium' ? 0.75 : 1; }
   async setQuality() { const was = this.rich(); this.pickQuality(); this.applyQ(); this.world.configure(this.q); this.world.stream(this.v.s, 99); if (this.rich() !== was) await this.setCar(settings.car); }
 
   async load(prog: (f: number, t: string) => void) {
@@ -130,8 +131,7 @@ export class Game {
   private loop = (now: number) => {
     requestAnimationFrame(this.loop); const cap = settings.fpsCap; const el = now - this.last; if (cap && el < 1000 / cap - 1.5) return; this.last = now; const dt = clamp(el / 1000, 0.001, 0.05); this.stats.n++; this.stats.t += el; if (this.stats.t > 500) { this.fps = this.stats.n * 1000 / this.stats.t; this.ms = this.stats.t / this.stats.n; this.stats.n = this.stats.t = 0; this.adapt(); } if (document.hidden) return; this.step(dt); this.draw(dt); this.frames++;
   };
-  /** Trades resolution for frame rate, slowly and only when it helps. */
-  private adapt() { if (!settings.dynamicRes || this.screen === 'photo' || this.frames < 90) return; const tgt = settings.fpsCap || 60, f = this.fps, p = this.pipe; if (f < tgt * 0.9) { this.lowT++; this.hiT = 0; } else if (f > tgt * 0.97) { this.hiT++; this.lowT = 0; } else this.lowT = this.hiT = 0; const min = this.qname === 'low' ? 0.6 : 0.62; if (this.lowT >= 2 && p.scale > min) { p.scale = Math.max(min, p.scale * clamp(Math.sqrt(f / tgt), 0.8, 0.94)); this.lowT = 0; } else if (this.hiT >= 8 && p.scale < 1) { p.scale = Math.min(1, p.scale + 0.05); this.hiT = 4; } }
+  private adapt() { if (this.screen === 'photo' || this.frames < 90) return; if (!settings.dynamicRes) { this.scaler.reset(); this.pipe.scale = 1; return; } this.scaler.tick(this.fps, settings.fpsCap || 60, this.qname === 'low' ? 0.6 : 0.62); this.pipe.scale = this.scaler.scale; }
   wetTarget() { return settings.weather === 'rain' ? 1 : this.sky.mood ? MOODS[this.mood || this.moodFor(0)].wet : 0.5; }
   step(rdt: number) {
     const v = this.v, R = this.world.route, S = this.screen; if (!v || !this.car) return; const pal = this.friend; if (pal) { if (S !== 'load') pal.tell(v, rdt, this.lightsOn ? 1 : 0); pal.step(rdt); this.crashT = Math.min(this.crashT, 0); } const ctl = this.input.update(rdt, v.kmh); this.slow = damp(this.slow, this.crashT > 0 && settings.crashCam && !settings.reducedMotion ? 0.32 : 1, 7, rdt); if (this.crashT > 0) this.crashT -= rdt; const live = !this.paused, dt = live ? rdt * this.slow : 0;
