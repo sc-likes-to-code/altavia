@@ -5,7 +5,7 @@ import { MIRROR, REAR } from './mirrors';
 
 export interface CarU { [k: string]: { value: any } }
 export const REFL = { uCube: { value: null as THREE.CubeTexture | null }, uCubeOn: { value: 0 }, uOpen: { value: 1 }, uCab: { value: 0.2 }, uSeat: { value: 0 } };
-export const carUniforms = (): CarU => ({ uDmg: { value: new THREE.Vector4() }, uScratch: { value: 0 }, uPaint: { value: new THREE.Color() }, uFlip: { value: new THREE.Color() }, uFlake: { value: 0.5 }, uStripe: { value: 0 }, uStripeCol: { value: new THREE.Color() }, uHeadL: { value: 0 }, uTailL: { value: 0.3 }, uDirt: { value: 0.03 }, uInd: { value: new THREE.Vector2() }, uMir: { value: new THREE.Vector4(0.95, 1, 0.11, 0.07) } });
+export const carUniforms = (): CarU => ({ uDmg: { value: new THREE.Vector4(0, 0, 0, 0) }, uScratch: { value: 0 }, uPaint: { value: new THREE.Color() }, uFlip: { value: new THREE.Color() }, uFlake: { value: 0.5 }, uStripe: { value: 0 }, uStripeCol: { value: new THREE.Color() }, uHeadL: { value: 0 }, uTailL: { value: 0.3 }, uDirt: { value: 0.03 }, uInd: { value: new THREE.Vector2() }, uMir: { value: new THREE.Vector4(0.95, 1, 0.11, 0.07) } });
 
 export const V_PARS = /* glsl */`attribute vec4 color; varying float vAO; varying vec3 vOP, vON; uniform vec4 uDmg;
 float hsh(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }

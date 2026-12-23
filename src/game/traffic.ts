@@ -6,7 +6,7 @@ import { CARS, CarSpec, stock } from '../car/specs';
 import { LANE, Route } from '../world/route';
 
 const base = (id: string, o: Partial<CarSpec>): CarSpec => ({ ...CARS[0], id, maker: '', spokes: 'plain', rim: '#7d8084', caliper: '#333333', trim: '#3a3632', ...o });
-const KINDS: { spec: CarSpec; paints: string[]; plates: string }[] = [
+export const KINDS: { spec: CarSpec; paints: string[]; plates: string }[] = [
   { spec: base('hatch', { mass: 960, len: 3.7, wid: 1.66, wb: 2.38, tf: 1.41, tr: 1.41, Rf: 0.295, Rr: 0.295, ax: [1.15, -1.23], cyl: 4 }), paints: ['#c9d3d6', '#a8412f', '#d8c48a', '#3f6f78', '#e6e2d8', '#7f9c7a'], plates: 'TO' },
   { spec: base('estate', { mass: 1650, len: 4.62, wid: 1.84, wb: 2.8, tf: 1.59, tr: 1.59, Rf: 0.345, Rr: 0.345, ax: [1.41, -1.39], cyl: 4 }), paints: ['#2d3b4a', '#6c7072', '#1c1e21', '#e2e0da', '#4c5a48', '#8a5a3c'], plates: 'MI' },
   { spec: base('van', { mass: 1900, len: 4.85, wid: 1.9, wb: 3.05, tf: 1.65, tr: 1.65, Rf: 0.325, Rr: 0.325, ax: [1.605, -1.445], cyl: 4 }), paints: ['#e8e6df', '#d9d4c5', '#3d5c86', '#b8b23e'], plates: 'BG' },
