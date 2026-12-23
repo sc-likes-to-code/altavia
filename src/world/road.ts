@@ -51,11 +51,11 @@ export function indoor(route: Route, s: number) { for (const b of route.built) i
 /** Sweeps a 2D profile (lateral, height) along the road. uv.x runs round the profile in metres, uv.y along the road. */
 export function sweep(route: Route, s0: number, s1: number, step: number, prof: [number, number][], opt: { flat?: boolean; close?: boolean; yOff?: (s: number) => number; attr?: (s: number) => number; absolute?: boolean } = {}) {
   const P: number[] = [], UV: number[] = [], I: number[] = [], A: number[] = [], n = Math.max(1, Math.round((s1 - s0) / step)); const pts = opt.close ? [...prof, prof[0]] : prof; const o = { x: 0, y: 0, z: 0 };
-  const dup = opt.flat !== false; const cols: [number, number, number][] = []; let u = 0;
+  /* courses of stone lie along the wall; counted from a round hundred so far-off numbers stay exact */ const s00 = Math.floor(s0 / 100) * 100, dup = opt.flat !== false; const cols: [number, number, number][] = []; let u = 0;
   pts.forEach((p, i) => { if (i) u += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); cols.push([p[0], p[1], u]); if (dup && i > 0 && i < pts.length - 1) cols.push([p[0], p[1], u]); });
   for (let i = 0; i <= n; i++) {
     const s = s0 + (s1 - s0) * i / n, h = route.heading(s), y = route.roadY(s) + (opt.yOff ? opt.yOff(s) : 0); route.pos(s, 0, o); const cx = o.x, cz = o.z, bk = route.bank[Math.round(Math.min(Math.max(s / 2, 0), route.n - 1))];
-    for (const c of cols) { P.push(cx + Math.cos(h) * c[0], y + c[1] + (opt.absolute ? 0 : Math.max(-6, Math.min(6, c[0])) * bk), cz + Math.sin(h) * c[0]); UV.push(c[2], s); if (opt.attr) A.push(opt.attr(s)); }
+    for (const c of cols) { P.push(cx + Math.cos(h) * c[0], y + c[1] + (opt.absolute ? 0 : Math.max(-6, Math.min(6, c[0])) * bk), cz + Math.sin(h) * c[0]); if (opt.attr) UV.push(c[2], s); else UV.push(s - s00, -c[2]); if (opt.attr) A.push(opt.attr(s)); }
   }
   const w = cols.length; for (let i = 0; i < n; i++) for (let j = 0; j < w - 1; j += dup ? 2 : 1) { const a = i * w + j; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); if (opt.attr) g.setAttribute('aIn', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(I); g.computeVertexNormals(); return g;

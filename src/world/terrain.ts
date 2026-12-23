@@ -14,8 +14,12 @@ const PROJECT = /* glsl */`uniform float uDet; vec2 hzP; vec4 haze(float k){ ret
       vec2 side(vec3 p, int a){ return a == 0 ? p.zy : a == 2 ? p.xy : p.xz; }
       void project(vec3 p, vec3 n){ pjP = p; pjX = dFdx(p); pjY = dFdy(p); vec3 a = abs(n); a.y *= 1.08; pjA = a.x > a.y && a.x > a.z ? 0 : a.y > a.z ? 1 : 2; int l = a.x < a.y && a.x < a.z ? 0 : a.y < a.z ? 1 : 2; pjB = 3 - pjA - l; if (pjA == l) pjB = (pjA + 1) % 3; vec2 w = max(vec2(a[pjA], a[pjB]) - .5, vec2(.001, 0.)); w = w * w; float k = w.y / (w.x + w.y), lo = uDet < 60. ? .36 : .14; pjW = uDet < 1. ? 0. : clamp((k - lo) * .5 / (.5 - lo), 0., 1.); }
       vec4 pick(sampler2D t, float k){ vec4 c = textureGrad(t, side(pjP, pjA) * k, side(pjX, pjA) * k, side(pjY, pjA) * k); if (pjW > .01) c = mix(c, textureGrad(t, side(pjP, pjB) * k + .37, side(pjX, pjB) * k, side(pjY, pjB) * k), pjW); return c; }
+      // the cliff scan has an upright grain: right on a face, wrong on top of one, so tops take a second scan
+      vec4 grain(sampler2D t, sampler2D top, float k, int a){ return a == 1 ? textureGrad(top, side(pjP, 1) * k, side(pjX, 1) * k, side(pjY, 1) * k) : textureGrad(t, side(pjP, a) * k, side(pjX, a) * k, side(pjY, a) * k); }
+      vec4 pick2(sampler2D t, sampler2D top, float k){ vec4 c = grain(t, top, k, pjA); if (pjW > .01) c = mix(c, grain(t, top, k, pjB), pjW); return c; }
       vec3 push(vec2 n, int a){ n = n * 2. - 1.; return a == 0 ? vec3(0., n.y, n.x) : a == 2 ? vec3(n.x, n.y, 0.) : vec3(n.x, 0., n.y); }
-      vec4 tilt(sampler2D t, float k){ vec4 c = textureGrad(t, side(pjP, pjA) * k, side(pjX, pjA) * k, side(pjY, pjA) * k); c = vec4(push(c.rg, pjA), c.b); if (pjW > .01) { vec4 d = textureGrad(t, side(pjP, pjB) * k + .37, side(pjX, pjB) * k, side(pjY, pjB) * k); c = mix(c, vec4(push(d.rg, pjB), d.b), pjW); } return c; }`;
+      vec4 tilt(sampler2D t, float k){ vec4 c = textureGrad(t, side(pjP, pjA) * k, side(pjX, pjA) * k, side(pjY, pjA) * k); c = vec4(push(c.rg, pjA), c.b); if (pjW > .01) { vec4 d = textureGrad(t, side(pjP, pjB) * k + .37, side(pjX, pjB) * k, side(pjY, pjB) * k); c = mix(c, vec4(push(d.rg, pjB), d.b), pjW); } return c; }
+      vec4 tilt2(sampler2D t, sampler2D top, float k){ vec4 c = grain(t, top, k, pjA); c = vec4(push(c.rg, pjA), c.b); if (pjW > .01) { vec4 d = grain(t, top, k, pjB); c = mix(c, vec4(push(d.rg, pjB), d.b), pjW); } return c; }`;
 
 export async function terrainMaterial() {
   const [r, rn, c, cn, l, ln, g, gn, s, sn, v, vn] = await Promise.all([tex('tex/rock.webp'), nrm('tex/rock_n.webp'), tex('tex/cliff.webp'), nrm('tex/cliff_n.webp'), tex('tex/leaves.webp'), nrm('tex/leaves_n.webp'), tex('tex/grass.webp'), nrm('tex/grass_n.webp'), tex('tex/mossrock.webp'), nrm('tex/mossrock_n.webp'), tex('tex/gravel.webp', { aniso: 8 }), nrm('tex/gravel_n.webp')]);
@@ -37,7 +41,7 @@ export async function terrainMaterial() {
       }
       if (rock > .01 && far < .97) {
         // two sizes of the same scan, so neither the tiling nor the blur shows
-        vec3 big = lite ? vec3(.133) : pick(tC, .034).rgb, mid = pick(tC, .127).rgb, fine = vec3(.152); vec4 nb = lite ? vec4(0.) : tilt(tCn, .034), nm = tilt(tCn, .127), nf = vec4(0., 0., 0., nm.w); if (near_) { float k = smoothstep(uDet, uDet * .6, dist); fine = mix(fine, pick(tR, .41).rgb, k); nf = mix(nf, tilt(tRn, .41), k); }
+        vec3 big = lite ? vec3(.133) : pick2(tC, tR, .034).rgb, mid = pick2(tC, tR, .127).rgb, fine = vec3(.152); vec4 nb = lite ? vec4(0.) : tilt2(tCn, tRn, .034), nm = tilt2(tCn, tRn, .127), nf = vec4(0., 0., 0., nm.w); if (near_) { float k = smoothstep(uDet, uDet * .6, dist); fine = mix(fine, pick(tR, .41).rgb, k); nf = mix(nf, tilt(tRn, .41), k); }
         vec3 rc = mid * clamp(big * 7.5, .45, 1.5); rc = mix(rc, fine * .9, .35); rc *= mix(1., clamp(dot(fine, vec3(.33)) * 6.6, .5, 1.6), .55); rc *= .72 + .62 * mac2; rc *= mix(vec3(.93, .98, 1.06), vec3(1.16, 1.02, .84), mac);
         vec3 rn = normalize(N + nb.xyz * 1.5 + nm.xyz * 1.05 + nf.xyz * .7); snowy = rn.y - N.y;
         float lichen = smoothstep(.55, .72, mac3 + (mac2 - .5) * .7); rc = mix(rc, vec3(.20, .195, .13) * (.6 + fine.g * 2.6), lichen * .38);

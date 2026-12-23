@@ -11,7 +11,7 @@ export const MOODS: Record<string, Mood> = {
   morning:   { label: 'Morning', sky: 'morning', el: 22, az: -48, sun: 4.6, sunCol: 0xffdcb0, env: 1.25, exposure: 1.0, fog: 0.00030, fogCol: 0xa9bdd0, fogSun: 0xffdcb4, wet: 0.12, sat: 1.08, contrast: 1.05, tint: 0xfffaf4, rays: 0.5, lamps: 0, bg: 1.15 },
   day:       { label: 'Midday', sky: 'day', el: 46, az: -70, sun: 5.6, sunCol: 0xfff3e0, env: 1.3, exposure: 0.95, fog: 0.000085, fogCol: 0x9db8d6, fogSun: 0xe8eef2, wet: 0, sat: 1.06, contrast: 1.06, tint: 0xffffff, rays: 0.2, lamps: 0, bg: 1.45 },
   afterrain: { label: 'After rain', sky: 'afterrain', el: 25, az: -52, sun: 4.5, sunCol: 0xffe4c4, env: 1.22, exposure: 1.38, fog: 0.00019, fogCol: 0x71848f, fogSun: 0xb9aa94, wet: 0.85, sat: 1.04, contrast: 1.12, tint: 0xfafbff, rays: 0.55, lamps: 0.15, bg: 1.5 },
-  golden:    { label: 'Golden hour', sky: 'golden', el: 13, az: -40, sun: 5.0, sunCol: 0xffb878, env: 1.75, exposure: 1.38, fog: 0.00034, fogCol: 0xc0a08c, fogSun: 0xffbe78, wet: 0.5, sat: 0.96, contrast: 1.05, tint: 0xfff6ee, rays: 0.8, lamps: 0.45, bg: 1.45 },
+  golden:    { label: 'Golden hour', sky: 'golden', el: 13, az: -40, sun: 5.0, sunCol: 0xffb878, env: 1.75, exposure: 1.38, fog: 0.00019, fogCol: 0xc0a08c, fogSun: 0xffbe78, wet: 0.5, sat: 0.96, contrast: 1.05, tint: 0xfff6ee, rays: 0.8, lamps: 0.45, bg: 1.45 },
   dusk:      { label: 'Dusk', sky: 'dusk', el: 12, az: -38, sun: 1.5, sunCol: 0xffb088, env: 1.5, exposure: 1.42, fog: 0.00026, fogCol: 0x475064, fogSun: 0xc48a70, wet: 0.4, sat: 0.82, contrast: 1.05, tint: 0xf6fcf0, rays: 0.4, lamps: 1, bg: 1.1 },
   night:     { label: 'Night', sky: 'night', el: 28, az: -45, sun: 0.32, sunCol: 0xa8c4ff, env: 2.4, exposure: 1.9, fog: 0.0004, fogCol: 0x0b121e, fogSun: 0x25354c, wet: 0.35, sat: 0.95, contrast: 1.04, tint: 0xf2f6ff, rays: 0.1, lamps: 1.25, bg: 1.0 },
   overcast:  { label: 'Overcast', sky: 'overcast', el: 50, az: -40, sun: 0.75, sunCol: 0xdfe8f2, env: 1.45, exposure: 1.3, fog: 0.00065, fogCol: 0x99a4ae, fogSun: 0xaeb8c0, wet: 0.7, sat: 0.98, contrast: 1.05, tint: 0xf8fbff, rays: 0, lamps: 0.6, bg: 1.15 },
@@ -65,6 +65,6 @@ export class Sky {
     const g = this.pipe.grade; g.exposure = L(a.exposure, b.exposure); g.sat = L(a.sat, b.sat); g.contrast = L(a.contrast, b.contrast); g.rays = L(a.rays, b.rays); this.mix(a.tint, b.tint, k, g.tint); this.lamps = L(a.lamps, b.lamps); this.wetBase = L(a.wet, b.wet);
   }
   set flash(v: number) { this.mat.uniforms.flash.value = v; }
-  shadow(size: number, dist: number) { const s = this.sun.shadow; if (s.mapSize.x !== size) { s.mapSize.set(size, size); s.map?.dispose(); (s as any).map = null; } s.camera.far = dist; s.camera.near = 1; s.bias = -0.0006; s.normalBias = 0.035; s.radius = 1.6; }
+  shadow(size: number, dist: number) { const s = this.sun.shadow; if (s.mapSize.x !== size) { s.mapSize.set(size, size); s.map?.dispose(); (s as any).map = null; } s.camera.far = dist; s.camera.near = 1; s.bias = -0.0006; s.normalBias = Math.min(0.14, dist / size * 1.1); s.radius = 1.6; }
   update(cam: THREE.PerspectiveCamera) { this.mat.uniforms.cover.value = this.lamps > 0.9 ? U.uRain.value * 0.92 : 0; const b = this.bgCam; b.fov = cam.fov; b.aspect = cam.aspect; b.near = 100; b.far = 60000; b.position.copy(cam.position); b.quaternion.copy(cam.quaternion); b.updateProjectionMatrix(); b.updateMatrixWorld(); }
 }

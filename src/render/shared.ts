@@ -2,6 +2,9 @@ import * as THREE from 'three';
 
 // House convention: normal maps carry xy in RG and roughness in B; z is rebuilt here.
 { const C = THREE.ShaderChunk as any;
+  // shadow edges: the same few samples for every pixel, so soft shade on shiny paint shows no weave
+  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replaceAll('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', 'float phi = 0.6;');
+ 
   C.normal_fragment_maps = C.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = vec3( texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0, 0. ); mapN.z = sqrt( max( .05, 1. - dot( mapN.xy, mapN.xy ) ) );');
   if (!C.normal_fragment_maps.includes('mapN.z = sqrt')) console.error('normal map convention patch failed');
   C.roughnessmap_fragment += '\n#ifdef USE_NORMALMAP_TANGENTSPACE\n roughnessFactor *= texture2D( normalMap, vNormalMapUv ).b;\n#endif'; }
@@ -26,6 +29,7 @@ vec3 airFog(vec3 col, vec3 wp, float indoor){
   float y0 = max(cameraPosition.y - uFogBase, 0.), dy = d.y;
   float k = uFogH * dy; float integ = abs(k) > .001 ? (1. - exp(-k)) / k : 1.;
   float od = uFogDen * L * (1. + 3.2 * exp(-uFogH * y0) * integ);
+  od /= 1. + .3 * od;                                  // the far shore keeps some shape in the haze
   float f = (1. - exp(-od)) * (1. - indoor);
   float s = max(dot(v, uSunDir), 0.); vec3 fc = mix(uFogCol, uFogSun, .75 * pow(s, 6.) + .25 * s * s * s);
   return mix(col, fc, f);
