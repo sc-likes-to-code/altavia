@@ -7,7 +7,7 @@ import { CARS, power } from '../car/specs';
 
 export type Mode = 'journey' | 'trial' | 'race';
 export type Level = 'club' | 'expert' | 'maestro';
-export const LEVELS: Record<Level, { label: string; k: number; note: string }> = { club: { label: 'Club', k: 0.64, note: 'Rivals leave plenty in reserve' }, expert: { label: 'Expert', k: 0.82, note: 'Clean, quick and hard to pass' }, maestro: { label: 'Maestro', k: 0.96, note: 'They know every stone of this road' } };
+export const LEVELS: Record<Level, { label: string; k: number; note: string }> = { club: { label: 'Club', k: 0.64, note: 'Rivals leave plenty in reserve' }, expert: { label: 'Expert', k: 0.82, note: 'Clean, quick and hard to pass' }, maestro: { label: 'Master', k: 0.96, note: 'They know every stone of this road' } };
 export const NAMES = ['L. Ferrante', 'G. Aldini', 'M. Corvi', 'S. Bellandi', 'R. Tessaro', 'E. Vanzetti', 'P. Morandi', 'C. Lisci'];
 export const fmt = (t: number, sign = false) => { if (!isFinite(t) || t > 9e8) return '–:––.––'; const a = Math.abs(t), m = Math.floor(a / 60), s = a - m * 60; return (sign ? (t < 0 ? '−' : '+') : '') + (m || !sign ? `${m}:${s < 10 ? '0' : ''}` : '') + s.toFixed(2); };
 

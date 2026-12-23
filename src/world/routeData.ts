@@ -5,7 +5,7 @@ export interface Stage { id: string; name: string; to: string; tagline: string; 
 export const STAGES: Stage[] = [
   { id: 'lago', name: 'Lago d’Argento', to: 'Bosco Antico', tagline: 'Lakeside road under the cliffs',
     segs: [[220, 0], [150, 38], [90, 0], [170, -52], [120, 12], [160, 48], [60, 0], [190, -58], [110, 0], [150, 34], [130, -20], [120, 44], [80, 0], [170, -46], [120, 0], [170, 40], [130, -30], [150, 22], [110, 0]] },
-  { id: 'bosco', name: 'Bosco Antico', to: 'Borgo Sant’Elia', tagline: 'Old forest, galleria and gorge',
+  { id: 'bosco', name: 'Bosco Antico', to: 'Borgo Sant’Elia', tagline: 'Old forest, tunnel and gorge',
     segs: [[150, -40], [90, 10], [150, 56], [90, 0], [160, -62], [110, 20], [140, 40], [380, -24], [120, 34], [90, 0], [260, 0], [90, -20], [140, -46], [100, 14], [150, 52], [120, 0]] },
   { id: 'borgo', name: 'Borgo Sant’Elia', to: 'Gola Nera', tagline: 'Village square and the long viaduct',
     segs: [[170, -34], [110, 0], [160, 26], [220, -10], [180, 22], [140, -40], [120, 0], [160, 46], [100, 0], [440, -34], [120, 20], [150, 44], [100, -10], [160, -48], [120, 30], [260, 0]] },
