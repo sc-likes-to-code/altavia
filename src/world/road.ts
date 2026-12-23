@@ -36,7 +36,7 @@ export async function roadMaterial() {
     rough: 'roughnessFactor = clamp(gR, .03, 1.);', normal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
     ibl: /* glsl */`{ float sky = mix(1., .06, vR.z); irradiance *= mix(sky, sky * vR.w, .6); radiance *= mix(sky * vR.w, sky, .25);
       if (gPud > .04) { vec3 V = normalize(vWP - cameraPosition), R = reflect(V, normalize(mix(vWN, gN, .4))); vec4 h = ssr(vWP + vWN * .02, R, gR, 90.); radiance = mix(radiance, h.rgb, h.a * smoothstep(.04, .3, gPud)); } }`,
-    out: 'if (vR.z > .01) outgoingLight += diffuseColor.rgb * vec3(1., .74, .46) * vR.z * (.55 + .5 * pow(.5 + .5 * cos(vR.y * 6.2832 / 12.), 3.));', indoor: 'vR.z * .8',
+    out: '{ vec3 g = reflectedLight.directSpecular; float k = 1.1 * max(g.r, max(g.g, g.b)); outgoingLight -= g * k / (1. + k); } if (vR.z > .01) outgoingLight += diffuseColor.rgb * vec3(1., .74, .46) * vR.z * (.55 + .5 * pow(.5 + .5 * cos(vR.y * 6.2832 / 12.), 3.));', indoor: 'vR.z * .8',
   });
 }
 

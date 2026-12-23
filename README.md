@@ -8,7 +8,7 @@ An alpine driving game that runs in the browser, on phones and PCs. One 24.9 km 
 
 - **An opening that is part of the drive**: loading follows the real height profile of the road past pictures of its seven places, the last picture turns into a live film of your car, and any key starts the engine
 - **Free drive** among other racing cars, with light that changes along the road, from after-rain to night
-- **Road race** against rivals at three levels, and **time trial** against the ghost of your best run
+- **Road race** against rivals at three levels, with live gaps to the cars ahead and behind, and **time trial** for gold, silver and bronze times and against the ghost of your best run
 - **A proper finish**: a start and finish arch at every stage, slow motion over the line, confetti and fireworks for the first three, a podium, medals, and your best result kept for each stage
 - **Drive or race with a friend** on any two devices, by code or link
 - **Three cars** modelled for this game: Serano GT-S, Serano Vento R and the 1974 Classica 2900, each with a full race body kit, plus three racing cars to meet on the road

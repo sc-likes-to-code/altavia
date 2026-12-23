@@ -25,7 +25,7 @@ import { Sound, TRACKS } from './audio';
 import { Effects } from './effects';
 import { Traffic } from './traffic';
 import { Film } from './film';
-import { best, fmt, Level, Mode, Race, rivalStep, saveHonour, saveRun, Trial } from './race';
+import { best, fmt, Level, medalFor, MEDALS, Mode, Race, rivalStep, saveHonour, saveRun, Trial } from './race';
 import { PhotoMode } from './photo';
 import { Cheer, Party } from './party';
 import { Gate, PODIUM } from '../world/gate';
@@ -34,7 +34,7 @@ import { Dash } from '../ui/dash';
 /** Where the first three park: metres past the line, metres from the middle. */
 export type Screen = 'load' | 'title' | 'garage' | 'drive' | 'pause' | 'photo' | 'results';
 export interface UIHooks { toast(t: string, k?: 'info' | 'good' | 'bad'): void; sign(title: string, sub: string): void; count(n: number | null): void; screen(s: Screen): void; fade(on: boolean, place?: StageInfo, sub?: string): Promise<void>; /** Waits until the place on the cover has been seen. */ hold(): Promise<void>; split(t: string, d: number | null): void; results(): void; win(r: Result): void; flash(): void; print(c: HTMLCanvasElement): void; link(): void }
-export interface Result { mode: Mode; stage: StageInfo; time: number; place: number; best: boolean; prev: number; table: { name: string; me: boolean; done: number }[]; splits: number[]; car: string; cheer?: Cheer; /** The best place so far on this road at this level. */ record?: boolean }
+export interface Result { mode: Mode; stage: StageInfo; time: number; place: number; best: boolean; prev: number; table: { name: string; me: boolean; done: number }[]; splits: number[]; car: string; cheer?: Cheer; /** The best place so far on this road at this level. */ record?: boolean; /** Time trials: 0 gold, 1 silver, 2 bronze, 3 none, and the times that earn them. */ medal?: number; goal?: number[] }
 const ghostMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U } as any, vertexShader: 'varying vec3 n, v, vWP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vWP = w.xyz; n = normalize(mat3(modelMatrix) * normal); v = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 n, v, vWP; uniform float uTime; void main(){ float d = length(vWP - cameraPosition), f = pow(1. - abs(dot(normalize(n), normalize(v))), 1.6); float a = (.10 + f * .8) * smoothstep(3., 9., d); gl_FragColor = vec4(vec3(.35, .8, 1.) * (.8 + f * 1.6), a * .75); }` });
 
 export class Game {
@@ -183,7 +183,7 @@ export class Game {
     // --- cars into the scene
     if (S === 'photo') this.photo.pre();
     this.car.sync(v, dt, live ? v.lag : 0); this.car.lights(H); { const f = this.friend; if (f?.m && !this.race) { f.m.sync(f.v, rdt, 0); f.m.lights(f.head > 0.5 ? 1 : 0.12); const d = f.m.root.position.distanceTo(this.cam.position); f.m.showFar(d > 85); if (d <= 85) f.m.show(d < 30 ? 1 : 2); f.m.root.visible = f.seen && d < 900 && S !== 'garage' && S !== 'title'; } } if (this.race) for (const r of this.race.rivals) { r.m.sync(r.v, dt, live ? r.v.lag : 0); r.m.lights(this.lightsOn ? 1 : 0.12); const d = r.m.root.position.distanceTo(this.cam.position); if (d > (this.qname === 'high' || this.qname === 'ultra' ? 85 : 50)) r.m.showFar(true); else { r.m.showFar(false); r.m.show(d < 30 ? 1 : 2); } r.m.root.visible = d < 700 && !r.hide; }
-    const fx = Math.sin(v.h), fz = -Math.cos(v.h), p = this.car.root.position, hl = v.c.len / 2 - 0.3; const on = H > 0.3 ? H : 0; U.uHead.value = on * (1 + ind * 0.3); for (const i of [0, 1]) U.uHeadPos.value[i].set(p.x + fx * hl + fz * (i ? -0.62 : 0.62) * -1, p.y + 0.62, p.z + fz * hl + fx * (i ? 0.62 : -0.62)); U.uHeadDir.value.set(fx, -0.055 + v.slopeP, fz).normalize(); U.uTail.value.set(p.x - fx * hl, p.y + 0.72, p.z - fz * hl, 0.12 + (this.lightsOn ? 0.35 : 0) + this.car.brakeL * 1.5); U.uTailDir.value.set(-fx, 0, -fz);
+    const fx = Math.sin(v.h), fz = -Math.cos(v.h), p = this.car.root.position, hl = v.c.len / 2 - 0.3; const on = H > 0.3 ? H : 0; U.uHead.value = on * (1 - ind * 0.4); for (const i of [0, 1]) U.uHeadPos.value[i].set(p.x + fx * hl + fz * (i ? -0.62 : 0.62) * -1, p.y + 0.62, p.z + fz * hl + fx * (i ? 0.62 : -0.62)); U.uHeadDir.value.set(fx, -0.055 + v.slopeP, fz).normalize(); U.uTail.value.set(p.x - fx * hl, p.y + 0.72, p.z - fz * hl, 0.12 + (this.lightsOn ? 0.35 : 0) + this.car.brakeL * 1.5); U.uTailDir.value.set(-fx, 0, -fz);
     // --- camera, streaming, effects, sound
     if (S === 'photo') this.photo.apply(rdt);
     else if (this.film) { if (this.film.shoot(this.cam, v, this.car)) this.pipe.cut = true; this.pipe.flip = false; this.setBlur(); }
@@ -208,10 +208,10 @@ export class Game {
   private trialStep(t: Trial, dt: number, rdt: number) {
     const v = this.v, was = t.t; if (this.screen !== 'drive' || t.state === 'done') return; t.t += dt; void rdt; if (t.state === 'grid') { this.count(was, t.t); if (t.t >= 0) t.state = 'run'; else return; } const n = t.step(v, wrapPi(v.h - this.world.route.heading(v.s))); if (n && n < 4) { const g = t.ghost?.splits[n - 1]; this.ui.split(fmt(t.t), g ? t.t - g : null); this.sound.ui('beep'); }
     const g = t.at(t.t); if (this.ghost && this.gv) { this.ghost.root.visible = !!g && Math.abs(g.s - v.s) > 1.5; if (g) { this.gv.place(g.s, g.l, g.v); this.gv.h += g.dh; this.gv.slopeP = this.world.route.grade(g.s); this.gv.slopeR = 0; this.ghost.sync(this.gv, dt); } }
-    if (v.s >= t.s1) { t.state = 'done'; const prev = best(t.key)?.t ?? NaN, b = saveRun(t.key, { t: +t.t.toFixed(3), car: settings.car, d: t.rec, splits: t.splits.map(x => +x.toFixed(3)) }); this.finish({ mode: 'trial', stage: t.stage, time: t.t, place: 0, best: b, prev, table: [], splits: t.splits.slice(), car: v.c.name }); }
+    if (v.s >= t.s1) { t.state = 'done'; const prev = best(t.key)?.t ?? NaN, b = saveRun(t.key, { t: +t.t.toFixed(3), car: settings.car, d: t.rec, splits: t.splits.map(x => +x.toFixed(3)) }); this.finish({ mode: 'trial', stage: t.stage, time: t.t, place: 0, best: b, prev, table: [], splits: t.splits.slice(), car: v.c.name, medal: medalFor(t.t, t.goal), goal: t.goal }); }
   }
   /** Which celebration a result earns. */
-  private cheerFor(r: Result): Cheer { if (r.mode === 'trial') return r.best ? 'best' : 'none'; if (r.place === 1) return 'gold'; return r.table.length < 4 ? 'none' : r.place === 2 ? 'silver' : r.place === 3 ? 'bronze' : 'none'; }
+  private cheerFor(r: Result): Cheer { if (r.mode === 'trial') return !r.best ? 'none' : MEDALS[r.medal ?? 3] ?? 'best'; if (r.place === 1) return 'gold'; return r.table.length < 4 ? 'none' : r.place === 2 ? 'silver' : r.place === 3 ? 'bronze' : 'none'; }
   private finish(r: Result) { this.result = r; this.fin = 0; this.staged = false; this.rearOn = false; r.cheer = this.cheerFor(r); if (r.mode === 'race' && !this.friend) r.record = saveHonour(r.stage.id, this.level, r.place) && r.place <= 3; this.party.start(r.cheer, (this.race ?? this.trial)!.s1); this.input.rumble(0.6, 0.8, 400); this.ui.win(r); }
   private finStep(rdt: number) { const a = this.fin, b = this.fin = a + rdt; if (a < 1.15 && b >= 1.15 && !settings.reducedMotion) this.rig.film((this.race ?? this.trial)!.s1, this.v.s + 14 + this.v.speed * 0.5); if (b >= 5.2) void this.toPodium(); }
   /** A key press or a tap during the finish goes straight to the results. */

@@ -36,9 +36,16 @@ const HK = 'altavia.honours.v1'; let honours: Record<string, number> = {}; try {
 export const honour = (stage: string, level: Level) => honours[`${stage}.${level}`] || 0;
 /** Saves a place and says whether it beats the old one. */
 export function saveHonour(stage: string, level: Level, place: number) { const k = `${stage}.${level}`, was = honours[k] || 0; if (was && was <= place) return false; honours[k] = place; try { localStorage.setItem(HK, JSON.stringify(honours)); } catch { /* storage full */ } return true; }
+/** Gold times in the GT-S on a dry road, from the computer driver at a brisk pace (tests/targets.ts). The other cars, and wet roads, scale evenly. */
+const GOLD: Record<string, number> = { lago: 64.5, bosco: 59.5, borgo: 61.5, gola: 108.5, passo: 122, vigne: 87.5, costa: 91.5 }, CAR_K = [1, 0.97, 1.15];
+export const MEDALS = ['gold', 'silver', 'bronze'] as const;
+/** Times to beat for gold, silver and bronze, rounded to a tenth. */
+export const targets = (stage: string, car: number, wet: boolean) => [1, 1.055, 1.14].map(k => Math.round((GOLD[stage] ?? 90) * CAR_K[car] * (wet ? 1.072 : 1) * k * 10) / 10);
+/** 0, 1 or 2 for a medal, 3 for none. */
+export const medalFor = (t: number, goal: number[]) => { const i = goal.findIndex(g => t <= g); return i < 0 ? 3 : i; };
 export class Trial {
-  t = -3.6; state: 'grid' | 'run' | 'done' = 'grid'; rec: number[] = []; splits: number[] = []; marks: number[]; s0: number; s1: number; private n = 0; ghost?: GhostRun; delta = 0; hasDelta = false; key: string; dirty = false;
-  constructor(public stage: StageInfo, public car: number, wet: boolean, roadEnd: number) { this.s0 = Math.max(70, stage.s0 + 46); this.s1 = Math.min(stage.s1 - 30, roadEnd - 330); this.key = `${stage.id}.${car}${wet ? '.wet' : ''}`; this.ghost = best(this.key); this.marks = [1, 2, 3, 4].map(i => lerp(this.s0, this.s1, i / 4)); }
+  t = -3.6; state: 'grid' | 'run' | 'done' = 'grid'; rec: number[] = []; splits: number[] = []; marks: number[]; s0: number; s1: number; private n = 0; ghost?: GhostRun; delta = 0; hasDelta = false; key: string; dirty = false; goal: number[];
+  constructor(public stage: StageInfo, public car: number, wet: boolean, roadEnd: number) { this.s0 = Math.max(70, stage.s0 + 46); this.s1 = Math.min(stage.s1 - 30, roadEnd - 330); this.key = `${stage.id}.${car}${wet ? '.wet' : ''}`; this.ghost = best(this.key); this.goal = targets(stage.id, car, wet); this.marks = [1, 2, 3, 4].map(i => lerp(this.s0, this.s1, i / 4)); }
   /** Ten samples a second: distance, offset, heading relative to the road. */
   step(v: Vehicle, dh: number) { while (this.n * 0.1 <= this.t) { this.rec.push(+v.s.toFixed(1), +v.l.toFixed(2), +dh.toFixed(3)); this.n++; } while (this.splits.length < 4 && v.s >= this.marks[this.splits.length]) { this.splits.push(this.t); return this.splits.length; } if (this.ghost) { const g = this.ghost.d, N = g.length / 3; let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (g[m * 3] < v.s) lo = m + 1; else hi = m; } const a = Math.max(0, lo - 1), s0 = g[a * 3], s1 = g[lo * 3]; this.delta = this.t - (a + (s1 > s0 ? (v.s - s0) / (s1 - s0) : 0)) * 0.1; this.hasDelta = true; } return 0; }
   at(t: number) { const g = this.ghost; if (!g || t < 0) return null; const i = t * 10, a = Math.floor(i), N = g.d.length / 3; if (a >= N - 1) return null; const f = i - a, L = (k: number) => lerp(g.d[a * 3 + k], g.d[a * 3 + 3 + k], f); return { s: L(0), l: L(1), dh: L(2), v: (g.d[a * 3 + 3] - g.d[a * 3]) * 10 }; }

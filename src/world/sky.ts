@@ -13,7 +13,7 @@ export const MOODS: Record<string, Mood> = {
   afterrain: { label: 'After rain', sky: 'afterrain', el: 25, az: -52, sun: 4.5, sunCol: 0xffe4c4, env: 1.22, exposure: 1.38, fog: 0.00019, fogCol: 0x71848f, fogSun: 0xb9aa94, wet: 0.85, sat: 1.04, contrast: 1.12, tint: 0xfafbff, rays: 0.55, lamps: 0.15, bg: 1.5 },
   golden:    { label: 'Golden hour', sky: 'golden', el: 13, az: -40, sun: 5.0, sunCol: 0xffb878, env: 1.75, exposure: 1.38, fog: 0.00019, fogCol: 0xc0a08c, fogSun: 0xffbe78, wet: 0.5, sat: 0.96, contrast: 1.05, tint: 0xfff6ee, rays: 0.8, lamps: 0.45, bg: 1.45 },
   dusk:      { label: 'Dusk', sky: 'dusk', el: 12, az: -38, sun: 1.5, sunCol: 0xffb088, env: 1.5, exposure: 1.42, fog: 0.00026, fogCol: 0x475064, fogSun: 0xc48a70, wet: 0.4, sat: 0.82, contrast: 1.05, tint: 0xf6fcf0, rays: 0.4, lamps: 1, bg: 1.1 },
-  night:     { label: 'Night', sky: 'night', el: 28, az: -45, sun: 0.32, sunCol: 0xa8c4ff, env: 2.4, exposure: 1.9, fog: 0.0004, fogCol: 0x0b121e, fogSun: 0x25354c, wet: 0.35, sat: 0.95, contrast: 1.04, tint: 0xf2f6ff, rays: 0.1, lamps: 1.25, bg: 1.0 },
+  night:     { label: 'Night', sky: 'night', el: 28, az: -45, sun: 1.05, sunCol: 0x9fbcff, env: 4.2, exposure: 2.05, fog: 0.00036, fogCol: 0x131d2f, fogSun: 0x2c405e, wet: 0.35, sat: 0.95, contrast: 1.04, tint: 0xf2f6ff, rays: 0.1, lamps: 1.25, bg: 1.0 },
   overcast:  { label: 'Overcast', sky: 'overcast', el: 50, az: -40, sun: 0.75, sunCol: 0xdfe8f2, env: 1.45, exposure: 1.3, fog: 0.00065, fogCol: 0x99a4ae, fogSun: 0xaeb8c0, wet: 0.7, sat: 0.98, contrast: 1.05, tint: 0xf8fbff, rays: 0, lamps: 0.6, bg: 1.15 },
 };
 
