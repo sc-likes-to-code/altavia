@@ -63,7 +63,7 @@ vec4 ssr(vec3 wp, vec3 dir, float rough, float maxD){
     vec2 uv = c.xy / c.w * .5 + .5; if (uv.x < 0. || uv.x > 1. || uv.y > 1. || uv.y < 0.) break;
     float z = dot(p - uHistCam, uHistFwd), sz = textureLod(uHist, uv, 0.).a; float dz = z - sz;
     if (dz > 0.) {
-      if (dz > (t - t0) * 1.6 + .6 + sz * .02) { t0 = t; continue; }
+      if (dz > (sz < 9. ? (t - t0) * .9 + .12 : (t - t0) * 1.6 + .6 + sz * .02)) { t0 = t; continue; }
       float a = t0, b = t; for (int k = 0; k < 5; k++) { float m = .5 * (a + b); vec3 q = wp + dir * m; vec4 e = uHistVP * vec4(q, 1.); vec2 w = e.xy / e.w * .5 + .5; if (dot(q - uHistCam, uHistFwd) > textureLod(uHist, w, 0.).a) { b = m; uv = w; } else a = m; }
       vec2 edge = smoothstep(vec2(0.), vec2(.14, .05), uv) * smoothstep(vec2(0.), vec2(.14, .10), 1. - uv);
       return vec4(min(textureLod(uHist, uv, rough * 9. + min(b * .02, 1.2)).rgb, vec3(12.)), edge.x * edge.y);

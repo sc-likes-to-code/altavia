@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp } from '../core/math';
 import type { Vehicle } from '../car/physics';
 import type { Route } from '../world/route';
-const F = '"Barlow Condensed", system-ui, sans-serif'; type Ctx = CanvasRenderingContext2D;
+const F = '"Alta Tight", system-ui, sans-serif'; type Ctx = CanvasRenderingContext2D;
 /** Live screens inside the car: the instrument read-out and the moving map. */
 export class Dash {
   private a = this.c(768, 256); private b = this.c(512, 288); gauges = new THREE.CanvasTexture(this.a); nav = new THREE.CanvasTexture(this.b); private t = 0; private turn = { d: 0, dir: 0 };

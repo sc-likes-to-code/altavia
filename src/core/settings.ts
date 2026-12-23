@@ -8,6 +8,9 @@ export const QUALITY: Record<QName, Quality> = {
 };
 export const isTouch = typeof window !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 
+/** Phones have small, very dense screens: draw them sharper, and let the frame rate decide how much of that a phone can keep. */
+export const DENSE: Partial<Record<QName, number>> = isTouch ? { low: 1.5, medium: 2 } : {};
+
 export interface Settings {
   quality: QName | 'auto'; dynamicRes: boolean; fpsCap: number; showFps: boolean; motionBlur: number; bloom: boolean; brightness: number; fov: number;
   time: string; weather: string; journey: boolean; traffic: number;

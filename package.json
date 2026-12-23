@@ -18,6 +18,7 @@
   },
   "homepage": "https://github.com/sc-likes-to-code/altavia#readme",
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "peerjs": "^1.5.5",
