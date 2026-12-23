@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { isTouch, settings } from '../core/settings';
 import { clamp, wrapPi } from '../core/math';
+import { give } from '../core/save';
 import type { Look } from '../render/pipeline';
 import { MOODS } from '../world/sky';
 import { HALF } from '../world/route';
@@ -31,11 +32,11 @@ export type Edge = 'none' | 'caption' | 'border';
 const LIM = 27, SET = ['front', 'rear', 'wheel', 'scene'];
 
 export class PhotoMode {
-  x = 0; y = 1.2; z = 5; yaw = 0; pitch = 0; roll = 0; fov = 38; dof = 0; focus = 6; exp = 1; speed = 0; steer = 0; others = true; mood = ''; look = 'natural'; shape = 'full'; edge: Edge = 'none'; big = false; grid = false; from: 'pause' | 'results' = 'pause'; shot = ''; side = 1; busy = false; /** Size the picture is drawn at while it is taken. */ size: { w: number; h: number } | null = null;
+  x = 0; y = 1.2; z = 5; yaw = 0; pitch = 0; roll = 0; fov = 38; dof = 0; focus = 6; exp = 1; speed = 0; steer = 0; others = true; mood = ''; look = 'natural'; shape = 'full'; edge: Edge = 'none'; big = false; grid = false; from: 'pause' | 'results' | 'replay' = 'pause'; shot = ''; side = 1; busy = false; /** Size the picture is drawn at while it is taken. */ size: { w: number; h: number } | null = null;
   private steer0 = 0; private lights0: boolean | null = null; private home = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 50 }; private glide: { t: number; a: number[]; b: number[] } | null = null; private e = new THREE.Euler(); private v = new THREE.Vector3(); private w = new THREE.Vector3(); onChange = () => {};
   constructor(private G: Game) {}
   private pose() { return [this.x, this.y, this.z, this.yaw, this.pitch, this.fov, this.roll]; }
-  enter(from: 'pause' | 'results') {
+  enter(from: 'pause' | 'results' | 'replay') {
     const G = this.G, c = G.cam, e = this.e.setFromQuaternion(c.quaternion, 'YXZ'); this.from = from; Object.assign(this, { x: c.position.x, y: c.position.y, z: c.position.z, yaw: e.y, pitch: e.x, roll: 0, fov: Math.min(c.fov, 60), dof: 0, focus: c.position.distanceTo(G.car.root.position), exp: 1, speed: 0, others: true, mood: '', shot: '', look: 'natural', glide: null }); this.home = { x: this.x, y: this.y, z: this.z, yaw: this.yaw, pitch: this.pitch, fov: this.fov }; this.steer = this.steer0 = G.v.steer; this.lights0 = G.lightsManual;
   }
   leave() { const G = this.G; G.v.steer = this.steer0; G.lightsManual = this.lights0; if (this.mood) void G.sky.set(G.mood, 0.5); this.mood = ''; G.pipe.look = null; G.pipe.pan = null; G.pipe.dof = 0; G.traffic.group.visible = true; }
@@ -94,7 +95,6 @@ export class PhotoMode {
   /** What the driver sees right now, without stopping. */
   quick() { const s = this.shape, e = this.edge, b = this.big; this.shape = 'full'; this.edge = 'none'; this.big = false; const c = this.take(); this.shape = s; this.edge = e; this.big = b; return c; }
   async save(c: HTMLCanvasElement) {
-    const G = this.G, b = await new Promise<Blob | null>(r => c.toBlob(r, 'image/png')); if (!b) { G.ui.toast('The picture could not be saved', 'bad'); return; } const name = `altavia-${G.world.route.stageAt(G.v.s).id}-${Date.now() % 1e7}.png`, file = new File([b], name, { type: 'image/png' });
-    if (isTouch && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'ALTAVIA' }); return; } catch (e: any) { if (e?.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); G.ui.toast(`Photo saved, ${c.width} × ${c.height}`, 'good');
+    const G = this.G, b = await new Promise<Blob | null>(r => c.toBlob(r, 'image/png')); if (!b) { G.ui.toast('The picture could not be saved', 'bad'); return; } const name = `altavia-${G.world.route.stageAt(G.v.s).id}-${Date.now() % 1e7}.png`; await give(new File([b], name, { type: 'image/png' })); if (!isTouch) G.ui.toast(`Photo saved, ${c.width} × ${c.height}`, 'good');
   }
 }
