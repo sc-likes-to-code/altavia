@@ -26,8 +26,8 @@ export class Pipeline {
     this.mHist = pass(/* glsl */`varying vec2 vUv; uniform sampler2D tC, tD; uniform float n, f; uniform vec2 px;
       float lin(float d){ return n * f / (f - d * (f - n)); }
       void main(){ vec3 c = clamp(texture2D(tC, vUv).rgb, 0., 60.); if (any(isnan(c))) c = vec3(0.); gl_FragColor = vec4(c, lin(texture2D(tD, vUv).r)); }`, { tC: { value: null }, tD: { value: null }, n: { value: 1 }, f: { value: 1 }, px: { value: new THREE.Vector2() } });
-    this.mAO = pass(/* glsl */`varying vec2 vUv; uniform sampler2D tH; uniform vec2 px, tan_; uniform float far;
-      float Z(vec2 u){ return textureLod(tH, u, 0.).a; }
+    this.mAO = pass(/* glsl */`varying vec2 vUv; uniform highp sampler2D tD; uniform vec2 px, tan_; uniform float near, far;
+      float Z(vec2 u){ return near * far / (far - textureLod(tD, u, 0.).r * (far - near)); } // the exact depth: the rounded copy in the last picture turns smooth bodywork into dots up close
       vec3 P(vec2 u){ float z = Z(u); return vec3((u * 2. - 1.) * tan_ * z, -z); }
       float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
       void main(){ float z = Z(vUv); if (z > 160.) { gl_FragColor = vec4(1.); return; }
@@ -36,7 +36,7 @@ export class Pipeline {
         float R = 1.3 + z * .012, a = ign(gl_FragCoord.xy) * 6.2832, occ = 0.; float rs = R / (z * tan_.y) * .5; rs = min(rs, .18);
         const float N = float(TAPS);
         for (float i = 0.; i < N; i++) { float r = (i + .5) / N, t = a + i * 2.39996; vec2 o = vec2(cos(t) * tan_.y / tan_.x, sin(t)) * r * rs; vec3 d = P(vUv + o) - p; float L = length(d); occ += max(dot(n, d / (L + .001)) - .06, 0.) * smoothstep(R * 1.6, R * .3, L); }
-        gl_FragColor = vec4(vec3(pow(clamp(1. - occ / N * 2.1, 0., 1.), 1.3)), 1.); }`, { tH: { value: null }, px: { value: new THREE.Vector2() }, tan_: { value: new THREE.Vector2() }, far: { value: 1 } }, { TAPS: 10 });
+        gl_FragColor = vec4(vec3(pow(clamp(1. - occ / N * 2.1, 0., 1.), 1.3)), 1.); }`, { tD: { value: null }, px: { value: new THREE.Vector2() }, tan_: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 1 } }, { TAPS: 10 });
     this.mDown = pass(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first;
       vec3 s(vec2 o){ vec3 c = textureLod(t, vUv + o * px, 0.).rgb; if (first > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.9, 3.2, l); c = min(c, vec3(24.)); c /= 1. + l * .05; } return c; }
       void main(){ vec3 c = s(vec2(0.)) * .125 + (s(vec2(-2., 0.)) + s(vec2(2., 0.)) + s(vec2(0., 2.)) + s(vec2(0., -2.))) * .0625 + (s(vec2(-2., -2.)) + s(vec2(2., 2.)) + s(vec2(-2., 2.)) + s(vec2(2., -2.))) * .03125 + (s(vec2(-1.)) + s(vec2(1.)) + s(vec2(-1., 1.)) + s(vec2(1., -1.))) * .125; gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
@@ -131,7 +131,7 @@ export class Pipeline {
     this.mHist.uniforms.tC.value = this.rt.texture; this.mHist.uniforms.tD.value = this.rt.depthTexture; this.mHist.uniforms.n.value = cam.near; this.mHist.uniforms.f.value = cam.far; this.run(this.mHist, this.hist);
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     U.uHistVP.value.copy(this.vp); U.uHistCam.value.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(U.uHistFwd.value);
-    if (q.ao) { const u = this.mAO.uniforms; u.tH.value = this.hist.texture; u.px.value.set(1 / this.hist.width, 1 / this.hist.height); u.tan_.value.set(tx, ty); u.far.value = cam.far; this.run(this.mAO, this.ao); }
+    if (q.ao) { const u = this.mAO.uniforms; u.tD.value = this.rt.depthTexture; u.near.value = cam.near; u.px.value.set(1 / this.hist.width, 1 / this.hist.height); u.tan_.value.set(tx, ty); u.far.value = cam.far; this.run(this.mAO, this.ao); }
     if (q.bloom) {
       let src = this.hist; for (let i = 0; i < this.bl.length; i++) { const u = this.mDown.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i ? 0 : 1; this.run(this.mDown, this.bl[i]); src = this.bl[i]; }
       for (let i = this.bl.length - 1; i > 0; i--) { const u = this.mUp.uniforms; u.t.value = this.bl[i].texture; u.px.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.run(this.mUp, this.bl[i - 1]); }

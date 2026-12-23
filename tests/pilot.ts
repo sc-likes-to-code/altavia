@@ -1,8 +1,8 @@
 // The person at the wheel: gloves stay on the rim through a full turn, sleeves stay joined to them, and no sign or cheer is left in Italian.
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
-import { Pilot, SEATS } from '../src/car/pilot';
-import { CARS } from '../src/car/specs';
+import { ARTS, outfitFor, Pilot, SEATS } from '../src/car/pilot';
+import { CARS, DRIVER, stock, upgrade } from '../src/car/specs';
 import { KINDS } from '../src/game/traffic';
 import { carUniforms } from '../src/car/materials';
 import pose from '../src/car/pilot.json';
@@ -17,6 +17,11 @@ for (const c of [...CARS, ...KINDS.map(k => k.spec)]) {
       const palm = new THREE.Vector3(pose.rim * s, 0, 0).applyQuaternion(back.clone().invert()).add(new THREE.Vector3(...pose.wheel)).sub(rest(pose.wrist)).applyMatrix4(W).sub(hub).applyQuaternion(back); off = Math.max(off, Math.abs(Math.hypot(palm.x, palm.y) - seat.rim / seat.k), Math.abs(palm.z)); } }
   console.log(c.id.padEnd(9), 'sleeve gap', (gap * 1000).toFixed(1), 'mm, glove off the rim', (off * 1000).toFixed(1), 'mm'); if (gap > 0.012) fail(c.id, 'sleeve and glove part'); if (off > 0.006) fail(c.id, 'hand leaves the wheel');
 }
+// Choices from the garage: they win over the colours of the car, only when switched on, in every car.
+for (const c of CARS) { const b = stock(c), auto = outfitFor(c.id, b, true), eq = (t: string, a: unknown, e: unknown) => { if (a !== e) fail(c.id, t, a, 'expected', e); }; eq('usual helmet', auto.open, c.id === 'classica'); eq('colours follow the car', outfitFor(c.id, { ...b, suit: '#123456', visor: '#654321' }, true).suit, auto.suit); eq('visor follows the car', outfitFor(c.id, { ...b, visor: '#654321' }, true).visor, auto.visor);
+  const own = outfitFor(c.id, { ...b, mine: true, helm: '#111111', helm2: '#222222', suit: '#333333', trim2: '#444444', glove: '#555555', visor: '#666666', hat: 'open', art: 'bands' }, true); eq('own choices', [own.helm, own.helm2, own.suit, own.trim, own.glove, own.visor, own.open, ARTS[own.art][0]].join(), '#111111,#222222,#333333,#444444,#555555,#666666,true,bands'); eq('full face', outfitFor(c.id, { ...b, hat: 'full' }, true).open, false); eq('unknown design', outfitFor(c.id, { ...b, art: 'nonsense' }, true).art, auto.art);
+  const old = upgrade(c, { paint: '#ffffff', kit: 'race' }); for (const k in DRIVER) eq('a car saved before drivers existed: ' + k, (old as any)[k], (DRIVER as any)[k]);
+  const p = new Pilot(c, carUniforms(), false); p.dress({ ...b, hat: 'open' }, true); p.dress({ ...b, hat: 'full' }, true); if (!(p.head.y > 0.7 && p.head.y < 1.2)) fail(c.id, 'head is out of place'); }
 const src = ['src/ui/ui.ts', 'src/world/gate.ts', 'src/world/structures.ts', 'src/car/livery.ts', 'src/game/race.ts'].map(f => readFileSync(f, 'utf8')).join('\n');
 for (const w of ['Vittoria', 'Secondo', 'Terzo', 'Primo tempo', 'Arrivo', 'Oro!', 'Argento!', 'Bronzo', 'Via!', 'TRAGUARDO', 'PARTENZA', 'PANORAMICO', 'CORSE', 'OLIO', 'GOMME', 'FRENI', "'Maestro'"]) if (src.includes(w)) fail('still in Italian:', w);
 console.log(bad ? 'pilot FAILED' : 'pilot ok'); process.exit(bad ? 1 : 0);

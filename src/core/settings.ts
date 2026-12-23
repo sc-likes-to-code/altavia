@@ -17,7 +17,7 @@ export interface Settings {
   units: 'kmh' | 'mph'; hud: 'full' | 'minimal' | 'off'; mapRotate: boolean; style: boolean; mirror: 'on' | 'reverse' | 'off';
   steerMode: 'slider' | 'buttons' | 'tilt' | 'wheel'; swapSides: boolean; controlSize: number; controlOpacity: number; steerSens: number; vibration: boolean; autoThrottle: boolean;
   gearbox: 'auto' | 'manual'; driveMode: 'comfort' | 'tour' | 'sport' | 'track'; abs: boolean; tcs: boolean; esc: boolean; steerAssist: number; damage: 'full' | 'visual' | 'off'; crashCam: boolean;
-  master: number; engine: number; ambience: number; music: number; camera: number; reducedMotion: boolean; camShake: number; car: number; name: string; builds: Record<string, any>; keys: Record<string, string>;
+  master: number; engine: number; ambience: number; music: number; camera: number; reducedMotion: boolean; camShake: number; car: number; name: string; builds: Record<string, any>; driver: Record<string, any>; keys: Record<string, string>;
 }
 export const DEFAULTS: Settings = {
   quality: 'auto', dynamicRes: true, fpsCap: 0, showFps: false, motionBlur: 0.22, bloom: true, brightness: 1, fov: 62,
@@ -25,7 +25,7 @@ export const DEFAULTS: Settings = {
   units: 'kmh', hud: 'full', mapRotate: true, style: true, mirror: 'reverse',
   steerMode: 'slider', swapSides: false, controlSize: 1, controlOpacity: 0.9, steerSens: 1, vibration: true, autoThrottle: false,
   gearbox: 'auto', driveMode: 'tour', abs: true, tcs: true, esc: true, steerAssist: 0.5, damage: 'full', crashCam: true,
-  master: 0.8, engine: 0.8, ambience: 0.8, music: 0.5, camera: 0, reducedMotion: false, camShake: 0.7, car: 0, name: '', builds: {}, keys: {},
+  master: 0.8, engine: 0.8, ambience: 0.8, music: 0.5, camera: 0, reducedMotion: false, camShake: 0.7, car: 0, name: '', builds: {}, driver: {}, keys: {},
 };
 const KEY = 'altavia.settings.v1';
 export const settings: Settings = structuredClone(DEFAULTS);

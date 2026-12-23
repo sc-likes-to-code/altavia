@@ -76,7 +76,7 @@ export class Cockpit {
   }
   /** The roof lining belongs to the body; while seated it wears the same cloth as the rest. */
   private roof: THREE.Mesh[] = []; sit(on: boolean) { this.root.visible = on; for (const o of this.roof) o.material = on ? this.M.headliner : this.m.mats.headliner; }
-  dress(b: Build) { REAR.uFlank.value.set(b.paint); }
+  dress(b: Build) { REAR.uFlank.value.set(b.paint); const L = this.st.look, tint = (k: string, c: string) => { const q = (this.M[k] as THREE.MeshStandardMaterial)?.color.set(c); if (q && b.mine) q.multiplyScalar(0.62 - 0.30 * (q.r * 0.3 + q.g * 0.59 + q.b * 0.11) - 0.18 * Math.max(q.r, q.g, q.b)); /* eyes get used to the dim cabin, so bright cloth would glare */ }; tint('sleeve', b.mine ? b.suit : L.sleeve); tint('glove', b.mine ? b.glove : L.glove); tint('glove2', b.mine ? b.trim2 : L.strap); /* your own hands wear what the driver wears */ }
   /** Prints the instrument faces for this car and unit of speed. */
   private print(units: string) {
     if (!this.dial || this.drawn === units) return; this.drawn = units; const [c, g, t] = this.dial, id = this.m.c.id, old = id === 'classica', red = this.m.c.red, ink = old ? '#efe6cf' : '#f4f5f3', acc = this.st.look.warn; g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#050607'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle';

@@ -42,7 +42,7 @@ export class Link {
   }
   private up() { if (!this.ev?.open || !this.st?.open || this.state === 'on') return; clearTimeout(this.late); this.heard = performance.now(); this.bestRtt = 9; this.samples = 0; this.set('on'); this.hello(); const ping = () => { this.fastSend({ p: performance.now() }); if (performance.now() - this.heard > 12000) { this.drop(); this.set('off', 'The connection to your friend was lost'); } }; ping(); this.timer = setInterval(ping, 700) as any; addEventListener('pagehide', this.bye); }
   private bye = () => this.close();
-  hello() { this.send({ k: 'hello', name: settings.name, car: settings.car, build: settings.builds[CARS[settings.car].id] }); }
+  hello() { this.send({ k: 'hello', name: settings.name, car: settings.car, build: { ...settings.builds[CARS[settings.car].id], ...settings.driver } }); }
   send(m: any) { if (this.ev?.open) this.ev.send(m); }
   private fastSend(m: any) { if (this.st?.open && (this.st.dataChannel?.bufferedAmount ?? 0) < 4000) this.st.send(m); }
   pose(d: number[]) { this.fastSend({ s: d }); }
