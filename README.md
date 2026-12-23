@@ -1,63 +1,165 @@
-# ALTAVIA
+<div align="center">
 
-An alpine driving game that runs in the browser, on phones and PCs. One 24.9 km road in seven stages: lakeside cliffs, old forest, a stone village, a black gorge, a snowbound pass, vineyards, and a harbour town after dark.
+<a href="https://www.shourjya.me/altavia"><img src="docs/media/hero.webp" alt="ALTAVIA: three racing cars on a lakeside road under red cliffs at sunset" width="100%"></a>
 
-**Play:** https://sc-likes-to-code.github.io/altavia/
+<br><br>
 
-## What is in it
+<a href="https://www.shourjya.me/altavia"><img src="docs/media/play.png" alt="Play in your browser" height="58"></a>
 
-- **An opening that is part of the drive**: loading follows the real height profile of the road past pictures of its seven places, the last picture turns into a live film of your car, and any key starts the engine
-- **Free drive** among other racing cars, with light that changes along the road, from after-rain to night
-- **Championship**: seven races from first light to night, each with its own weather, with points, a grid that puts the leader at the back, a table after every round and a trophy at the end. Your place is kept between visits
-- **A driver in every car**: race suit, belts, helmet and gloves in the colours of the car, with goggles and an open helmet in the Classica. The hands turn the wheel and change gear, and the head looks into the corner.
-- **Replays**: watch any race or time trial again, filmed from the roadside, a helicopter and the cars themselves, or pick the camera and the car yourself. Slow it down, jump to the best moment, take photos, and save a video clip with sound
-- **Style points**: slides, close passes, clean corners, slipstreams and overtakes build a chain that multiplies up to five times. Drive calmly for a moment to keep it, or hit something and lose it. Your best is kept for each road
-- **Daily challenge**: one road, car, sky and goal each day, the same for everyone: beat the clock, race from the back, or a style run. Medals, a run of days, and a result you can share as text and a picture
-- **Road race** against rivals at three levels, with live gaps to the cars ahead and behind, and **time trial** for gold, silver and bronze times and against the ghost of your best run
-- **A proper finish**: a start and finish arch at every stage, slow motion over the line, confetti and fireworks for the first three, a podium, medals, and your best result kept for each stage
-- **Drive or race with a friend** on any two devices, by code or link
-- **Three cars** modelled for this game: Serano GT-S, Serano Vento R and the 1974 Classica 2900, each with a full race body kit, plus three racing cars to meet on the road
-- **Garage**: any paint colour, five finishes, four race liveries with your own number, stripes, race or road bodywork, six wheel designs, leather, tint, number plate, engine stages, tyres, wing and chassis set-up; the Cabin tab puts you in the driver's seat to look around
-- **Seven skies, rain, snow on the pass, and wet roads** with screen-space reflections, drops on the windscreen and working wipers
-- **Six cameras**, including a driver's seat with live instruments, plus a rear-view mirror and a rear camera with guide lines for reversing
-- **Photo mode** with ten ready-made angles, free movement, focus, background blur, speed blur, nine looks, seven picture shapes, captions and borders, a choice of time of day, and a four-view sheet
-- **Damage** you can see and feel, with repair
+<br>
+
+![three.js](https://img.shields.io/badge/three.js-0d1214?style=for-the-badge&logo=threedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-17479e?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5b3fa8?style=for-the-badge&logo=vite&logoColor=ffcf33)
+![Works on phones and PCs](https://img.shields.io/badge/phone_%2B_PC-ffcf33?style=for-the-badge&logoColor=black)
+
+**[The road](#the-road)** · **[The cars](#the-cars)** · **[Ways to drive](#ways-to-drive)** · **[Garage](#make-it-yours)** · **[Controls](#controls)** · **[Run it](#run-it-yourself)** · **[How it is made](#how-it-is-made)**
+
+</div>
+
+<br>
+
+ALTAVIA is a 3D driving game that opens like any other web page. Press a key, the engine starts, and 24.9 km of mountain road lies ahead: lakeside cliffs, old forest, a stone village, a black gorge, a snowbound pass, vineyards, and a harbour town after dark.
+
+## The road
+
+<img src="docs/media/route.webp" alt="Height profile of the road: Lago d’Argento, Bosco Antico, Borgo Sant’Elia, Gola Nera, Passo dell’Aquila with its 352 m summit, Colli di Vigna and Riva Sant’Orso" width="100%">
+
+<table>
+<tr>
+<td width="50%"><img src="public/shots/lago.webp" alt="Lakeside road at sunset"><br><b>Lago d’Argento</b><br>Lakeside road under the cliffs</td>
+<td width="50%"><img src="public/shots/bosco.webp" alt="Forest road in daylight"><br><b>Bosco Antico</b><br>Old forest, tunnel and gorge</td>
+</tr>
+<tr>
+<td><img src="public/shots/borgo.webp" alt="Stone village street"><br><b>Borgo Sant’Elia</b><br>Village square and the long viaduct</td>
+<td><img src="public/shots/gola.webp" alt="Lit tunnel through the rock"><br><b>Gola Nera</b><br>Black rock, short tunnels, high bridges</td>
+</tr>
+<tr>
+<td><img src="public/shots/passo.webp" alt="Snowy mountain pass"><br><b>Passo dell’Aquila</b><br>Up through the last pines to the snow</td>
+<td><img src="public/shots/vigne.webp" alt="Vineyard road below snowy mountains"><br><b>Colli di Vigna</b><br>Fast sweepers down through the vineyards</td>
+</tr>
+</table>
+
+<img src="docs/media/night.webp" alt="Harbour town at night in the rain, lamps reflected in the wet road" width="100%">
+
+**Riva Sant’Orso.** Lights on the water, home by dark. The sky changes as you drive, and you can pick your own: seven skies, rain, wet roads with real reflections, drops on the windscreen and working wipers.
+
+## The cars
+
+<table>
+<tr>
+<td width="33%"><img src="docs/media/car-gts.webp" alt="Serano GT-S: 511 hp, 1435 kg, rear engine, rear drive"></td>
+<td width="33%"><img src="docs/media/car-vento.webp" alt="Serano Vento R: 652 hp, 1540 kg, mid engine, all-wheel drive"></td>
+<td width="33%"><img src="docs/media/car-classica.webp" alt="Serano Classica 2900: 245 hp, 1120 kg, front engine, rear drive"></td>
+</tr>
+</table>
+
+All three were modelled for this game, with full race bodywork, a finished cabin and live instruments. Three more racing cars share the road with you, and every car has a driver whose hands turn the wheel.
+
+<img src="docs/media/cockpit.webp" alt="View from the driver’s seat of the GT-S, with gloved hands on the wheel, live dials and a map screen" width="100%">
+
+## Ways to drive
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/race.webp" alt="Racing through autumn vineyards at 192 km/h"></td>
+<td width="50%"><img src="docs/media/podium.webp" alt="Podium under the finish arch with confetti"></td>
+</tr>
+<tr>
+<td><img src="docs/media/replay.webp" alt="Replay seen from a trackside camera with playback controls"></td>
+<td><img src="docs/media/photo.webp" alt="Photo mode on the snowy pass"></td>
+</tr>
+</table>
+
+| | |
+|---|---|
+| **Free drive** | The whole road, other racing cars, and light that changes from after-rain to night |
+| **Championship** | Seven races from first light to night, with points, standings and a trophy |
+| **Road race** | Rivals at three levels, with live gaps to the cars ahead and behind |
+| **Time trial** | Gold, silver and bronze times, and the ghost of your best run |
+| **Daily challenge** | One road, car, sky and goal each day, the same for everyone, with a result to share |
+| **With a friend** | Drive or race together on any two devices, by code or link |
+| **Style points** | Slides, close passes, clean corners and overtakes build a chain worth up to five times the points |
+| **Replays** | Roadside, helicopter and on-board cameras, slow motion, and video clips with sound |
+| **Photo mode** | Ten ready-made angles, free movement, focus, blur, nine looks, borders and captions |
+
+## Make it yours
+
+<img src="docs/media/driver.webp" alt="Garage with the Driver tab open: helmet design, colours, visor and suit" width="100%">
+
+- **Paint:** any colour, five finishes, four race liveries, your own number and plate
+- **Wheels and cabin:** six wheel designs, leather colours, tinted glass, and a seat inside to look around
+- **Driver:** full or open helmet, seven designs, and your own colours for helmet, suit, gloves and visor
+- **Upgrades and set-up:** engine stages, tyres, wing and chassis
+
+## On your phone
+
+<div align="center">
+<img src="docs/media/phone.webp" alt="ALTAVIA on a phone, with steering wheel, pedals, map and speedometer" width="78%">
+</div>
+
+<br>
+
+Steer with a wheel, slider, buttons or by tilting. Set the size, opacity and side of every control. Picture quality adjusts itself to keep the game smooth.
 
 ## Controls
 
 | | Keyboard | Gamepad |
 |---|---|---|
-| Steer | A D or left and right | Left stick |
-| Accelerate, brake | W S or up and down | Triggers |
-| Handbrake | Space | A |
-| Gears (manual) | E and Q | Bumpers |
-| Camera | C | Y |
-| Rear camera: while held, on or off | B, X | Right stick press |
-| Return to road | R | B |
-| Lights, horn, cruise | L, H, K | D-pad up, left stick press, X |
-| Mirror, drive mode | V, T | D-pad down, left |
-| Map, photo mode, quick photo, radio | M, P, O, N | View |
-| Pause | Esc | Menu |
+| Steer | <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> | Left stick |
+| Accelerate, brake | <kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> | Triggers |
+| Handbrake | <kbd>Space</kbd> | A |
+| Camera | <kbd>C</kbd> | Y |
+| Return to road | <kbd>R</kbd> | B |
+| Pause | <kbd>Esc</kbd> | Menu |
 
-Every key can be changed in Settings. On a phone, choose slider, buttons, wheel or tilt steering, and set the size, opacity and side of the controls.
+<details>
+<summary><b>All the other keys</b></summary>
 
-## Run it locally
+<br>
 
-Needs Node.js 20 or newer.
+| | Keyboard | Gamepad |
+|---|---|---|
+| Gears (manual) | <kbd>E</kbd> up, <kbd>Q</kbd> down | Bumpers |
+| Rear camera: while held | <kbd>B</kbd> | |
+| Rear camera: on or off | <kbd>X</kbd> | Right stick press |
+| Rear-view mirror | <kbd>V</kbd> | D-pad down |
+| Drive mode | <kbd>T</kbd> | D-pad left |
+| Lights | <kbd>L</kbd> | D-pad up |
+| Horn | <kbd>H</kbd> | Left stick press |
+| Cruise control | <kbd>K</kbd> | X |
+| Photo mode | <kbd>P</kbd> | View |
+| Quick photo | <kbd>O</kbd> | |
+| Map | <kbd>M</kbd> | |
+| Radio | <kbd>N</kbd> | |
+
+</details>
+
+Every key can be changed in Settings.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
+git clone https://github.com/sc-likes-to-code/altavia.git
+cd altavia
 npm install
 npm run dev
 ```
 
-`npm run build` writes the site to `dist`. `npm test` checks that the opening matches the road, the road geometry, that everything at the roadside is solid, that the championship adds up, that the hands stay on the steering wheel, that replays put the cars back where they were, that style points are earned and lost fairly, that the daily challenge is the same for everyone and can be won, that the finish and the photo angles fit everywhere on the road, and drives every car through performance laps, crashes and some deliberately bad driving.
-
-## Driving with a friend
-
-One player creates a six-character code, the other types it or opens the link. The public [PeerJS](https://peerjs.com) server introduces the two browsers, then driving data goes directly between them, so each device can see the other's network address. Some strict company or school networks block direct connections.
+`npm run build` writes the finished site to `dist`. `npm test` drives every car through performance laps, crashes and some deliberately bad driving, and checks the road, scenery, scoring, replays and daily challenge.
 
 ## How it is made
 
-Written in TypeScript with three.js. The road, terrain, bridges, tunnels, vineyards and villages are generated at load from a curvature description in `src/world/routeData.ts`. Cars are modelled by the Python scripts in `tools` and exported as compressed glTF. Engine sound and music are synthesised live, so there are no audio files.
+- **The road is generated.** Terrain, bridges, tunnels, vineyards and villages are built while the game loads, from a description of the curves in [`src/world/routeData.ts`](src/world/routeData.ts).
+- **The cars come from code.** Python scripts in [`tools`](tools) shape them and export compressed models at several levels of detail.
+- **There are no audio files.** Engines, tyres, wind and music are synthesised live.
+- **Friends connect directly.** The public [PeerJS](https://peerjs.com) server introduces the two browsers, then driving data goes straight between them, so each device can see the other's network address. Some strict company or school networks block this.
 
-See [docs/CREDITS.md](docs/CREDITS.md) for asset sources.
+Built with [three.js](https://threejs.org), TypeScript and Vite. Scanned rocks, plants, materials and skies are free CC0 assets from [Poly Haven](https://polyhaven.com), listed in [docs/CREDITS.md](docs/CREDITS.md).
+
+<div align="center">
+<br>
+<a href="https://www.shourjya.me/altavia"><img src="docs/media/play.png" alt="Play in your browser" height="58"></a>
+</div>
