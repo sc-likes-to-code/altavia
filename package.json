@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "ALTAVIA, an alpine driving game for the browser",
   "scripts": {
-    "test": "node tests/run.mjs opening && node tests/run.mjs wheels && node tests/run.mjs route && node tests/run.mjs drive && node tests/run.mjs scale && node tests/run.mjs solid all && node tests/run.mjs hit && node tests/run.mjs finish && node tests/run.mjs season && node tests/run.mjs tape && node tests/run.mjs play",
+    "test": "node tests/run.mjs opening && node tests/run.mjs wheels && node tests/run.mjs route && node tests/run.mjs drive && node tests/run.mjs scale && node tests/run.mjs solid all && node tests/run.mjs hit && node tests/run.mjs finish && node tests/run.mjs season && node tests/run.mjs tape && node tests/run.mjs style && node tests/run.mjs play",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview --host"

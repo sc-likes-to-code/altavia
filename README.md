@@ -10,6 +10,7 @@ An alpine driving game that runs in the browser, on phones and PCs. One 24.9 km 
 - **Free drive** among other racing cars, with light that changes along the road, from after-rain to night
 - **Championship**: seven races from first light to night, each with its own weather, with points, a grid that puts the leader at the back, a table after every round and a trophy at the end. Your place is kept between visits
 - **Replays**: watch any race or time trial again, filmed from the roadside, a helicopter and the cars themselves, or pick the camera and the car yourself. Slow it down, jump to the best moment, take photos, and save a video clip with sound
+- **Style points**: slides, close passes, clean corners, slipstreams and overtakes build a chain that multiplies up to five times. Drive calmly for a moment to keep it, or hit something and lose it. Your best is kept for each road
 - **Road race** against rivals at three levels, with live gaps to the cars ahead and behind, and **time trial** for gold, silver and bronze times and against the ghost of your best run
 - **A proper finish**: a start and finish arch at every stage, slow motion over the line, confetti and fireworks for the first three, a podium, medals, and your best result kept for each stage
 - **Drive or race with a friend** on any two devices, by code or link
@@ -47,7 +48,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the site to `dist`. `npm test` checks that the opening matches the road, the road geometry, that everything at the roadside is solid, that the championship adds up, that replays put the cars back where they were, that the finish and the photo angles fit everywhere on the road, and drives every car through performance laps, crashes and some deliberately bad driving.
+`npm run build` writes the site to `dist`. `npm test` checks that the opening matches the road, the road geometry, that everything at the roadside is solid, that the championship adds up, that replays put the cars back where they were, that style points are earned and lost fairly, that the finish and the photo angles fit everywhere on the road, and drives every car through performance laps, crashes and some deliberately bad driving.
 
 ## Driving with a friend
 
