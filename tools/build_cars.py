@@ -235,9 +235,8 @@ def racer(c):
     if 'scoop' in c: scoop(car, B, *c['scoop'], node='body')
     if 'fin' in c: sharkfin(car, B, *c['fin'])
     hook(car, (TF - .03, -W * .55, gc + .06), 'body'); mirror_set(car, B, c['mir'], .92)
-    # cockpit: cage, seat, driver
-    dx, dz, sx, fz = c['cab']; car.add('leather', box((dx, 0, dz), (.34, 2 * wb - .12, .17), .05), node='cabin'); cage(car, dx + .02, sx - .42, c['roof'][1] - .075, wt * .92, fz + .1, fz + .1); s = .34 if wt > .42 else .25; seat(car, sx, s, fz, .95, 'black'); car.add('leather', box((sx - .20, s, fz + .42), (.24, .40, .46), .09), node='cabin'); [car.add('leather', tube(spline([(sx - .16, s + k * .19, fz + .58), (sx + .10, s + k * .20, fz + .42), (dx - .30, s + k * .13, dz + .01)], 5), .042, 8), node='cabin') for k in (-1, 1)]
-    hz = min(fz + .83, c['roof'][1] - .20); car.add('leather2', (lambda m: m if np.mean((m.N * m.P).sum(1)) > 0 else m.flip())(lathe([(.128 * math.sin(a), -.142 * math.cos(a)) for a in np.linspace(.25, math.pi, 13)], 20, 'z')).xf(None, (sx - .19, s, hz)), node='cabin'); a = np.linspace(-1.15, 1.15, 13); V = np.stack([np.stack([sx - .19 + np.cos(a) * r, s + np.sin(a) * r, np.full(13, hz + q)], 1) for q, r in ((-.035, .131), (.01, .134), (.052, .124))]); m = grid(V); m = m if m.N[6][0] > 0 else m.flip(); car.add('seal', m, node='cabin')
+    # cockpit: cage and seat; the game puts the driver in
+    dx, dz, sx, fz = c['cab']; car.add('leather', box((dx, 0, dz), (.34, 2 * wb - .12, .17), .05), node='cabin'); cage(car, dx + .02, sx - .42, c['roof'][1] - .075, wt * .92, fz + .1, fz + .1); s = .34 if wt > .42 else .25; seat(car, sx, s, fz, .95, 'black')
     S_ = lambda m: car.add('leather', m.xf(None, (dx - .30, s, dz + .02)), node='steering'); S_(tube([(0, .15 * math.cos(q), .11 * math.sin(q)) for q in np.linspace(0, TAU, 21)], .014, 6)); S_(box((0, 0, 0), (.03, .22, .10), .01))
     wy = (W - .165, W - .175); D = c['rim']; [wheel(car, f'wheel{k}', (FX if k[0] == 'F' else RX, wy[0 if k[0] == 'F' else 1] * (1 if k[1] == 'L' else -1), Rf if k[0] == 'F' else Rr), *((Rf, Rf * .80, .27) if k[0] == 'F' else (Rr, Rr * .80, .30)), 1 if k[1] == 'L' else -1, D, .195, 1 if k[0] == 'F' else -1) for k in ('FL', 'FR', 'RL', 'RR')]; return car, pivots(FX, RX, wy[0], wy[1], Rf, Rr, (dx - .30, s, dz + .02))
 def strale():

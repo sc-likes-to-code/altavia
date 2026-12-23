@@ -32,8 +32,8 @@ type V3 = [number, number, number];
 interface Style { tilt: number; eye: V3; wheel: V3; wrist: V3; mirror: V3; lever: V3 | null; /** x, y, z, tilt, yaw, depth */ dials: Record<string, number[]>; elbow: V3; look: { top: number; face: string; pad: number; roof: number; glove: string; strap: string; sleeve: string; thread: string; glow: string; warn: string; spd: [number, number] } }
 const made = shapes as unknown as Record<string, Pick<Style, 'eye' | 'wheel' | 'wrist' | 'mirror' | 'lever' | 'dials'>>;
 export const STYLES: Record<string, Style> = {
-  serano: { ...made.serano, tilt: 0.36, elbow: [0.27, 0.62, 0.17], look: { top: 0x1a1b1d, face: 'metal', pad: 0x1b1c1e, roof: 0x34363a, glove: '#1d1c1c', strap: '#8a5a34', sleeve: '#141c2b', thread: '#c9a27c', glow: '#ff9a4d', warn: '#ff5a1f', spd: [340, 220] } },
-  vento: { ...made.vento, tilt: 0.36, elbow: [0.27, 0.56, 0.16], look: { top: 0x1c1d20, face: 'carbon', pad: 0x17181a, roof: 0x1b1c1e, glove: '#17181a', strap: '#4a4b50', sleeve: '#1b1d22', thread: '#e0ab10', glow: '#ffb400', warn: '#ff3b1f', spd: [350, 220] } },
+  serano: { ...made.serano, tilt: 0.36, elbow: [0.27, 0.62, 0.17], look: { top: 0x1a1b1d, face: 'metal', pad: 0x1b1c1e, roof: 0x34363a, glove: '#1d1c1c', strap: '#8a5a34', sleeve: '#16181d', thread: '#c9a27c', glow: '#ff9a4d', warn: '#ff5a1f', spd: [340, 220] } },
+  vento: { ...made.vento, tilt: 0.36, elbow: [0.27, 0.56, 0.16], look: { top: 0x1c1d20, face: 'carbon', pad: 0x17181a, roof: 0x1b1c1e, glove: '#17181a', strap: '#4a4b50', sleeve: '#16181d', thread: '#e0ab10', glow: '#ffb400', warn: '#ff3b1f', spd: [350, 220] } },
   classica: { ...made.classica, tilt: 0.36, elbow: [0.27, 0.63, 0.15], look: { top: 0x241b14, face: 'wood', pad: 0x1d1815, roof: 0x9a8f7a, glove: '#7d4f2a', strap: '#4a2c17', sleeve: '#4d4636', thread: '#d8c49a', glow: '#ffb56b', warn: '#ff7a2a', spd: [240, 150] } },
 };
 export const seatOf = (id: string) => STYLES[id]?.eye;
