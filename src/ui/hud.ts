@@ -3,6 +3,7 @@ import { settings } from '../core/settings';
 import type { Game } from '../game/game';
 import { fmt, medalFor } from '../game/race';
 import { HOLD } from '../game/style';
+import { clock, goals, medalOf } from '../game/daily';
 import { h, icon } from './dom';
 
 const HZ = 1000 / 28;
@@ -29,12 +30,13 @@ export class Hud {
   }
   /** The chain you are building, how long it still waits, and what became of it. */
   private drawStyle(now: number) {
-    const G = this.G, T = G.style, on = settings.style && settings.hud === 'full', n = T.note; if (n.id < this.sId) this.sId = 0; if (n.id !== this.sId) { this.sId = n.id; this.sT = n.id ? now + 1500 : 0; } const said = !T.live && now < this.sT; this.cls('sty', this.sBox, 'on', on && (T.live && T.worth >= 20 || said)); if (!on || !T.live && !said) return;
+    const G = this.G, T = G.style, on = (settings.style || G.day?.kind === 'style') && settings.hud === 'full', n = T.note; if (n.id < this.sId) this.sId = 0; if (n.id !== this.sId) { this.sId = n.id; this.sT = n.id ? now + 1500 : 0; } const said = !T.live && now < this.sT; this.cls('sty', this.sBox, 'on', on && (T.live && T.worth >= 20 || said)); if (!on || !T.live && !said) return;
     this.cls('styk', this.sBox, 'kept', said && n.kind === 'kept'); this.cls('styl', this.sBox, 'lost', said && n.kind === 'lost'); this.set('sw', this.sWhat, said ? n.kind === 'kept' ? 'Kept' : 'Lost' : T.what); this.set('sp', this.sPts, said ? `${n.kind === 'kept' ? '+' : ''}${n.pts.toLocaleString('en')}` : (Math.round(T.pot / 5) * 5).toLocaleString('en')); const m = said ? '' : T.mult > 1 ? `×${T.mult}` : ''; if (this.c.sm !== m) { const up = m > (this.c.sm ?? ''); this.set('sm', this.sMul, m); if (up && m && !settings.reducedMotion) this.sMul.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); } this.sBar.style.transform = `scaleX(${said ? 0 : clamp(T.left / HOLD).toFixed(3)})`;
   }
   /** Races: who is just ahead and just behind, in seconds. Time trials: the best medal still within reach. */
   private drawGaps() {
     const G = this.G, v = G.v; let t = ''; if (G.race && G.race.state === 'run' && !G.race.finish) { let a: any = null, b: any = null; for (const r of G.race.rivals) if (r.done || r.v.s > v.s) { if (!r.done && (!a || r.v.s < a.v.s)) a = r; } else if (!b || r.v.s > b.v.s) b = r; const row = (r: any, up: boolean) => { const s = Math.abs(r.v.s - v.s) / Math.max(12, up ? v.speed : r.v.speed); return `<div class="${up ? 'up' : 'dn'}${s < 1 ? ' near' : ''}"><i></i><span>${String(r.name).replace(/[<&]/g, '')}</span><b>${Math.min(99, s).toFixed(1)}</b></div>`; }; t = (a ? row(a, true) : '') + (b ? row(b, false) : ''); }
+    else if (G.day?.kind === 'style' && G.trial && G.trial.state !== 'done') { const p = G.style.total, g = goals(G.day), m = medalOf(G.day, g, p), L = Math.max(0, Math.min(clock(G.day), G.timeLeft)); t = `<div class="all"><i class="dot" style="visibility:hidden"></i><span>Kept</span><b>${p.toLocaleString('en')}</b></div>${m ? `<div><i class="dot" data-p="${m}"></i><span>${['', 'Gold', 'Silver', 'Bronze'][m]}</span><b>${g[m - 1].toLocaleString('en')}</b></div>` : ''}<div class="${L < 15 ? 'near' : ''}"><i class="dot" style="visibility:hidden"></i><span>${L > 0 ? 'Time left' : 'Time is up'}</span><b>${L > 0 ? fmt(L).slice(0, -3) : ''}</b></div>`; }
     else if (G.trial && G.trial.state !== 'done') { const T = G.trial, m = medalFor(Math.max(0, T.t), T.goal); if (m < 3) t = `<div><i class="dot" data-p="${m + 1}"></i><span>${['Gold', 'Silver', 'Bronze'][m]}</span><b>${fmt(T.goal[m]).slice(0, -1)}</b></div>`; }
     if (this.c.gap !== t) { this.c.gap = t; this.gaps.innerHTML = t; this.gaps.style.display = t ? '' : 'none'; }
   }
