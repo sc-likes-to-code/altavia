@@ -11,7 +11,7 @@ An alpine driving game that runs in the browser, on phones and PCs. One 24.9 km 
 - **A proper finish**: a start and finish arch at every stage, slow motion over the line, confetti and fireworks for the first three, a podium, medals, and your best result kept for each stage
 - **Drive or race with a friend** on any two devices, by code or link
 - **Three cars** modelled for this game: Serano GT-S, Serano Vento R and the 1974 Classica 2900
-- **Garage**: any paint colour, five finishes, stripes, six wheel designs, leather, tint, number plate, engine stages, tyres, wing and chassis set-up
+- **Garage**: any paint colour, five finishes, stripes, six wheel designs, leather, tint, number plate, engine stages, tyres, wing and chassis set-up; the Cabin tab puts you in the driver's seat to look around
 - **Seven skies, rain, snow on the pass, and wet roads** with screen-space reflections
 - **Six cameras**, including a driver's seat with live instruments, plus a rear-view mirror and a rear camera with guide lines for reversing
 - **Photo mode** with ten ready-made angles, free movement, focus, background blur, speed blur, nine looks, seven picture shapes, captions and borders, a choice of time of day, and a four-view sheet

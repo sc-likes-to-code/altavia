@@ -3,13 +3,13 @@ import type { Quality } from '../core/settings';
 import { nrm } from '../core/assets';
 import { smooth } from '../core/math';
 import { U } from '../render/shared';
-import { lakeLife, mountains } from './backdrop';
+import { farVillages, lakeLife, mountains } from './backdrop';
 import { roadChunk, roadMaterial } from './road';
 import { Route } from './route';
 import { farmAt, Placed, Scatter } from './scatter';
 import type { Sky } from './sky';
 import { lampOn, Mats, roadside, structureMaterials, tunnel, viaduct } from './structures';
-import { CH, corridor, farTerrain, terrainMaterial, waterMesh } from './terrain';
+import { CH, corridor, DETAIL, farTerrain, terrainMaterial, waterMesh } from './terrain';
 import { markers, PropSet, Spot } from './props';
 import { farm, village, windowMaterial } from './village';
 
@@ -24,13 +24,13 @@ export class World {
     const post = new PropSet(R, markers(R), mats, false); this.scene.add(post.group); this.props.push(post);
     for (const b of R.built) { const spots: Spot[] = []; R.focus(R.x[b.s0 / 2 | 0], R.z[b.s0 / 2 | 0], 1900); const g = b.kind === 'tunnel' ? tunnel(R, b.s0, b.s1, mats) : b.kind === 'village' ? village(R, b.s0, b.s1, mats, q.density < 0.9, spots) : viaduct(R, b.s0, b.s1, mats, b.kind === 'arch'); if (spots.length) { const ps = new PropSet(R, spots, mats); g.add(ps.group); this.props.push(ps); } this.scene.add(g); this.fixed.push({ g, s0: b.s0, s1: b.s1 }); await tick();
       const o = { x: 0, y: 0, z: 0 }; const L = (s: number, l: number, h: number) => { R.pos(s, l, o); this.lampPos.push({ x: o.x, y: R.roadY(s) + h, z: o.z, s }); }; if (b.kind === 'village') for (let s = b.s0 + 10; s < b.s1 - 6; s += 21) { L(s, -5.35, 3.6); L(s + 10, 5.35, 3.6); } if (b.kind === 'viaduct') for (let s = b.s0 + 14; s < b.s1; s += 28) { L(s, -5.68, 3.7); L(s, 5.68, 3.7); } if (b.kind === 'arch') for (let s = b.s0 + 14, i = 0; s < b.s1; s += 28, i++) L(s, i % 2 ? 5.68 : -5.68, 3.7); }
-    const co = R.stages.find(s => s.id === 'costa')!; this.lives = [[0, 2300, 1], [co.s0 + 1500, 2500, 0]].map(([a, n, c]) => { R.focus(R.x[a / 2 | 0], R.z[a / 2 | 0], 5000); const l = lakeLife(R, mats, a, n, !!c); this.scene.add(l.group); return { ...l, s0: a - 900, s1: a + n + 1000 }; }); this.peaks = mountains(0, 0); this.sky.bg.add(this.peaks); this.scatter.group && this.scene.add(this.scatter.group); this.configure(q); await tick();
+    const co = R.stages.find(s => s.id === 'costa')!; this.lives = [[0, 2300, 1], [co.s0 + 1500, 2500, 0]].map(([a, n, c]) => { R.focus(R.x[a / 2 | 0], R.z[a / 2 | 0], 5000); const l = lakeLife(R, mats, a, n, !!c); this.scene.add(l.group); return { ...l, s0: a - 900, s1: a + n + 1000 }; }); this.scene.add(farVillages(R)); this.peaks = mountains(0, 0); this.sky.bg.add(this.peaks); this.scatter.group && this.scene.add(this.scatter.group); this.configure(q); await tick();
   }
-  configure(q: Quality) { this.q = q; this.scatter.configure(q); for (const c of this.chunks.values()) this.drop(c); this.chunks.clear(); this.dirty = true; }
+  configure(q: Quality) { this.q = q; DETAIL.value = q.grass < 0.3 ? 0.1 : q.grass < 0.7 ? 45 : q.grass > 1.2 ? 140 : 90; this.scatter.configure(q); for (const c of this.chunks.values()) this.drop(c); this.chunks.clear(); this.dirty = true; }
   private drop(c: Chunk) { this.group.remove(c.g); c.g.traverse((o: any) => o.geometry?.dispose()); }
   private make(i: number): Chunk {
     const R = this.route, s0 = i * CH, s1 = Math.min(R.length, s0 + CH), g = new THREE.Group();
-    for (const sd of [-1, 1]) { const m = new THREE.Mesh(corridor(R, s0, s1, sd)!, this.mats.terrain); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
+    for (const sd of [-1, 1]) { const m = new THREE.Mesh(corridor(R, s0, s1, sd)!, this.mats.terrain); m.castShadow = m.receiveShadow = true; m.renderOrder = 1; /* after the trees and the road, so hidden ground costs nothing */ m.matrixAutoUpdate = false; g.add(m); }
     const rd = new THREE.Mesh(roadChunk(R, s0, s1), this.rm); rd.receiveShadow = true; rd.matrixAutoUpdate = false; g.add(rd); g.add(roadside(R, s0, s1, this.mats)); const fm = farmAt(R, i); if (fm) g.add(farm(R, fm.s, fm.l, this.mats, i)); this.group.add(g); R.focus(R.x[s0 / 2 | 0], R.z[s0 / 2 | 0], 1900); return { i, g, p: this.scatter.plant(R, i, this.q.density, this.q.grass) };
   }
   /** Keeps chunks alive around s. budget: how many may be built this call. */

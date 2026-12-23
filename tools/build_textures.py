@@ -14,6 +14,8 @@ T = {
  'asphalt':  ('asphalt_02', 1024, .5, 1.0, (1, 1, 1.01), 1.0),
  'bark':     ('bark_brown_02', 512, .7, .85, (1, 1, 1), 1.0),
  'barkpine': ('pine_bark', 512, .75, .95, (1, 1, 1), 1.0),
+ 'barkplane': ('japanese_sycamore', 512, .8, .8, (1.02, 1, .93), 1.0),
+ 'gravel':   ('grass_path_2', 1024, .8, .72, (1, 1, .97), 1.0),
  'plaster':  ('painted_plaster_wall', 1024, .15, 1.12, (1, 1, 1), 1.0),
  'plasterold': ('worn_plaster_wall', 1024, .35, 1.25, (1.03, 1, .95), 1.0),
  'stonewall': ('old_stone_wall', 1024, .6, .95, (1, 1, 1), 1.0),
@@ -23,6 +25,8 @@ T = {
  'cobble':   ('cobblestone_floor_08', 1024, .55, .85, (1, 1, .97), 1.0),
  'concrete': ('concrete_layers_02', 1024, .4, 1.05, (1, 1, .98), 1.0),
 }
+ONLY = sys.argv[3:]                # names to rebuild; everything when left out
+if ONLY: T = {k: v for k, v in T.items() if k in ONLY}
 def rd(p): return cv2.imread(p, cv2.IMREAD_COLOR).astype(np.float32) / 255
 for k, (s, size, sat, br, tint, ns) in T.items():
     d = rd(f'{SRC}/{s}_d.jpg'); g = d.mean(2, keepdims=True)
@@ -36,6 +40,7 @@ for k, (s, size, sat, br, tint, ns) in T.items():
     for nm, im, q in ((k, d, 84), (k + '_n', nr, 90)):
         im = cv2.resize(np.clip(im, 0, 1), (size, size), interpolation=cv2.INTER_AREA)
         cv2.imwrite(f'{OUT}/{nm}.webp', (im * 255 + .5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
+if ONLY: sys.exit()
 # Tiling noise: r = soft clouds, g = finer clouds, b = cells, a unused
 rs = np.random.default_rng(7); N = 256
 def tn(beta, seed):

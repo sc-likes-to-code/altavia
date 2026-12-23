@@ -52,7 +52,7 @@ uniform sampler2D uHist; uniform mat4 uHistVP; uniform vec3 uHistCam, uHistFwd; 
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 vec4 ssr(vec3 wp, vec3 dir, float rough, float maxD){
   if (uSSR < .5) return vec4(0.);
-  float N = uSSR > 1.5 ? 26. : 14.; float j = .25 + .5 * ign(gl_FragCoord.xy); float t0 = 0.; vec2 lu = vec2(-1.); // last point seen in front of the scene: used when a ray finds nothing, so misses match hits
+  float N = uSSR > 1.5 ? 26. : 14.; float j = .5 + (.5 * ign(gl_FragCoord.xy) - .25) * smoothstep(0., .1, rough); float t0 = 0.; vec2 lu = vec2(-1.); // last point seen in front of the scene: used when a ray finds nothing, so misses match hits
   for (float i = 0.; i < N; i++) {
     float f = (i + j) / N, t = maxD * f * f + .12;
     vec3 p = wp + dir * t; vec4 c = uHistVP * vec4(p, 1.); if (c.w < .1) return vec4(0.);

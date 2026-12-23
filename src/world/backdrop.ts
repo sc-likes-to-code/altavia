@@ -3,7 +3,7 @@ import { fbm, noise, ridged, rng, smooth, TAU } from '../core/math';
 import { std, U } from '../render/shared';
 import { Build } from './build';
 import { Route } from './route';
-import { Mats } from './structures';
+import { lampOn, Mats } from './structures';
 
 /** Ring of high mountains around the whole route, drawn behind everything. */
 export function mountains(cx: number, cz: number) {
@@ -23,9 +23,24 @@ export function mountains(cx: number, cz: number) {
         vec3 forest = mix(vec3(.020, .034, .020), vec3(.050, .055, .024), b) * (.45 + 1.1 * e * (.5 + g2)), rock = mix(vec3(.10, .098, .10), vec3(.19, .175, .16), c); forest = mix(forest, vec3(.10, .055, .018) * (.5 + e), smoothstep(.56, .74, c) * .45 * (1. - uSnow)); vec3 col = mix(forest, vec3(.07, .075, .04) * (.6 + .8 * e), smoothstep(650., 1000., h + (e - .5) * 260.)); col = mix(col, rock, max(smoothstep(850., 1350., h), smoothstep(.42, .62, st)));
         float snow = smoothstep(1350. - 830. * uSnow, 1900. - 980. * uSnow, h + n.z * 120.) * smoothstep(.72, .42, st); col = mix(col, vec3(.74, .79, .88), snow);
         float d = max(dot(n, uSunDir), 0.); vec3 amb = mix(uFogCol, vec3(.35, .5, .8) * dot(uFogCol, vec3(.33)) * 2., .5) * .75; vec3 o = col * (uSunCol * d * 2.7 + amb * (.65 + .35 * n.y));
-        vec3 v = normalize(vW - cameraPosition); float L = length(vW - cameraPosition); float s = max(dot(v, uSunDir), 0.); vec3 f = mix(uFogCol, uFogSun, .75 * pow(s, 6.) + .25 * s * s * s); f *= .78; float od = L * (.000034 + uFogDen * .19) * mix(1.25, .45, smoothstep(0., 2400., vP.y)); o = mix(o, f, 1. - exp(-od));
+        vec3 v = normalize(vW - cameraPosition); float L = length(vW - cameraPosition); float s = max(dot(v, uSunDir), 0.); vec3 f = mix(uFogCol, uFogSun, .75 * pow(s, 6.) + .25 * s * s * s); f *= .78; float od = L * (.000030 + uFogDen * .19) * mix(1.25, .45, smoothstep(0., 2400., vP.y)); o = mix(o, f, 1. - exp(-od));
         gl_FragColor = vec4(o, 1.); }` });
   const m = new THREE.Mesh(g, mat); m.position.set(cx, 0, cz); m.frustumCulled = false; return m;
+}
+
+/** Villages on the far shores and hills: a few hundred plain houses in one draw call, lit at night. */
+export function farVillages(route: Route) {
+  const P: number[] = [], N: number[] = [], K: number[] = []; const face = (k: number, ...v: [number, number, number][]) => { const a = new THREE.Vector3(...v[1]).sub(new THREE.Vector3(...v[0])).cross(new THREE.Vector3(...v[2]).sub(new THREE.Vector3(...v[0]))).normalize(); for (let i = 1; i < v.length - 1; i++) for (const q of [v[0], v[i], v[i + 1]]) { P.push(...q); N.push(a.x, a.y, a.z); K.push(k); } };
+  const x = 0.5, z = 0.5, y0 = -0.8, h = 1, r = 1.32, e = 0.58; face(0, [-x, y0, z], [x, y0, z], [x, h, z], [-x, h, z]); face(0, [x, y0, -z], [-x, y0, -z], [-x, h, -z], [x, h, -z]); face(0, [x, y0, z], [x, y0, -z], [x, h, -z], [x, r, 0], [x, h, z]); face(0, [-x, y0, -z], [-x, y0, z], [-x, h, z], [-x, r, 0], [-x, h, -z]); face(1, [-e, h - 0.05, e], [e, h - 0.05, e], [e, r + 0.03, 0], [-e, r + 0.03, 0]); face(1, [e, h - 0.05, -e], [-e, h - 0.05, -e], [-e, r + 0.03, 0], [e, r + 0.03, 0]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aRoof', new THREE.Float32BufferAttribute(K, 1));
+  const m = std({ color: 0xffffff, roughness: 0.9 }, { key: 'farhouse', uniforms: { uOn: lampOn }, vPars: 'attribute float aRoof; varying float vRoof; varying vec3 vHP; varying float vId;', vMain: 'vRoof = aRoof; vHP = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vId = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .071);', fPars: 'varying float vRoof, vId; varying vec3 vHP; uniform float uOn; float gWin;',
+    color: /* glsl */`{ float u = abs(normalize(cross(dFdx(vHP), dFdy(vHP))).x) > .5 ? vHP.z : vHP.x; vec2 q = vec2(u / 3. + .5, vHP.y / 3.); vec2 f = abs(fract(q) - .5), w = fwidth(q); float sharp = 1. - smoothstep(.2, .8, max(w.x, w.y)); gWin = step(f.x, .17) * step(f.y, .26) * (1. - vRoof); float lit = step(.45, fract(sin(dot(floor(q), vec2(12.9, 78.2)) + vId * 40.) * 4375.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .1, .055) * (.75 + .5 * vId), vRoof); diffuseColor.rgb *= mix(1., mix(.8, mix(1., .12, gWin), sharp), 1. - vRoof); gWin = mix(.3 * (1. - vRoof), gWin * lit, sharp); }`,
+    out: 'outgoingLight += vec3(1., .58, .24) * gWin * smoothstep(.3, 1., uOn) * 2.6;' });
+  const R = rng(4242), M: THREE.Matrix4[] = [], C: THREE.Color[] = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), o = { x: 0, y: 0, z: 0 }; const walls = [0xe9d9b8, 0xe2c79c, 0xd9a883, 0xefe6d2, 0xcf9470, 0xe6d3a9];
+  for (let t = 0; t < 330 && M.length < 1500; t++) { const s = R() * route.length, shore = R() < 0.6; let l = (shore || R() < 0.6 ? -1 : 1) * (430 + R() * 2100); if (shore) { route.pos(s, 0, o); const h = route.heading(s), ch = Math.cos(h), sh = Math.sin(h); route.focus(o.x - ch * 1500, o.z - sh * 1500, 3200); let wet = false; for (l = -420; l > -2900; l -= 45) { const y = route.far(o.x + ch * l, o.z + sh * l); if (y < 0) wet = true; else if (wet && y > 3) break; } if (l <= -2900) continue; l -= R() * R() * 160; } route.pos(s, 0, o); const hd = route.heading(s), cx = o.x + Math.cos(hd) * l, cz = o.z + Math.sin(hd) * l; route.focus(cx, cz, 1900); const y = route.far(cx, cz), d = Math.abs(route.lastInfo().l); if (y < 2.5 || y > 130 || d < 380 || R() < y / 170) continue;
+    const n = 8 + ((R() * 34) | 0), sp = 26 + n * 2.2; const e2 = 8, gx = (route.far(cx + e2, cz) - route.far(cx - e2, cz)), gz = (route.far(cx, cz + e2) - route.far(cx, cz - e2)), yaw = Math.atan2(-gx, -gz); 
+    for (let i = 0; i < n; i++) { const a = (R() + R() - 1) * sp * 1.7, b = (R() + R() - 1) * sp * 0.6, x1 = cx + Math.cos(yaw) * a + Math.sin(yaw) * b, z1 = cz - Math.sin(yaw) * a + Math.cos(yaw) * b, y1 = route.far(x1, z1); if (y1 < 1.6 || Math.abs(route.lastInfo().l) < 330) continue; const church = i === 0 && n > 16, w = church ? 5 : 8 + R() * 7, dp = church ? 5 : 7 + R() * 4, ht = church ? 22 : 5.5 + R() * 5; q.setFromAxisAngle(up, yaw + (R() - 0.5) * 0.5 + (R() < 0.25 ? Math.PI / 2 : 0)); M.push(new THREE.Matrix4().compose(new THREE.Vector3(x1, y1 - 0.4, z1), q, new THREE.Vector3(w, ht, dp))); C.push(new THREE.Color(walls[(R() * walls.length) | 0]).multiplyScalar(0.7 + R() * 0.25)); } }
+  const im = new THREE.InstancedMesh(g, m, M.length); M.forEach((x2, i) => { im.setMatrixAt(i, x2); im.setColorAt(i, C[i]); }); im.computeBoundingSphere(); im.matrixAutoUpdate = false; return im;
 }
 
 /** Island with a small castle, boats and jetties: things to look at across the water. */

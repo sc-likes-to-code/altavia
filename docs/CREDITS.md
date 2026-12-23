@@ -6,7 +6,7 @@ All cars, landmarks, buildings, signs, sounds and music were made for this proje
 
 From [Poly Haven](https://polyhaven.com), released under CC0. They were re-graded, simplified and compressed by the scripts in `tools`.
 
-**Materials:** rock_face_03, marble_cliff_01, aerial_rocks_02, forest_leaves_02, leafy_grass, forest_ground_04, asphalt_02, bark_brown_02, pine_bark, painted_plaster_wall, worn_plaster_wall, old_stone_wall, japanese_stone_wall, clay_roof_tiles_02, grey_roof_tiles, cobblestone_floor_08, concrete_layers_02
+**Materials:** rock_face_03, marble_cliff_01, aerial_rocks_02, forest_leaves_02, leafy_grass, forest_ground_04, asphalt_02, bark_brown_02, pine_bark, japanese_sycamore, grass_path_2, painted_plaster_wall, worn_plaster_wall, old_stone_wall, japanese_stone_wall, clay_roof_tiles_02, grey_roof_tiles, cobblestone_floor_08, concrete_layers_02
 
 **Interiors:** leather_white, rosewood_veneer1
 

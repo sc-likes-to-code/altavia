@@ -81,7 +81,7 @@ export class Pipeline {
         c = aces(c * 1.12);
         c = pow(c, vec3(1. / 2.2)); c = mix(vec3(.5), c, contrast); float l = L(c); c = mix(vec3(l), c, sat + .12 * (1. - l)); c = clamp(c, 0., 1.);
         if (lookOn > .5) { float g = L(c); c = mix(vec3(g), c, lookA.x); c = (c - .5) * lookA.y + .5; c = clamp(c * tone + shade * (1. - g) * (1. - g), 0., 1.); }
-        c += (j - .5) * (grain + 1. / 255.); c = mix(c, vec3(1.), flash);
+        { vec3 h = fract(vec3(gl_FragCoord.xyx) * vec3(.1031, .1030, .0973)); h += dot(h, h.yzx + 33.33); vec2 w = fract((h.xx + h.yz) * h.zy); c += (w.x + w.y - 1.) * (grain * .6 + 1. / 255.); } c = mix(c, vec3(1.), flash);
         gl_FragColor = vec4(c, 1.); }`,
       { tC: { value: null }, tH: { value: null }, tA: { value: null }, tB: { value: null }, tR: { value: null }, px: { value: new THREE.Vector2() }, hpx: { value: new THREE.Vector2() }, sun: { value: new THREE.Vector2() }, tan_: { value: new THREE.Vector2() },
         exposure: { value: 1 }, contrast: { value: 1 }, sat: { value: 1 }, bloom: { value: 0 }, vig: { value: 0 }, rays: { value: 0 }, time: { value: 0 }, mb: { value: 0 }, dof: { value: 0 }, focus: { value: 8 }, safe: { value: 7 }, sharp: { value: 0 }, flash: { value: 0 }, grain: { value: 0.012 }, tint: { value: new THREE.Color(1, 1, 1) }, lift: { value: new THREE.Color(0, 0, 0) }, reproj: { value: new THREE.Matrix4() }, toCar: { value: new THREE.Matrix4() }, flip: { value: 0 }, dofK: { value: 1 }, lookOn: { value: 0 }, panOn: { value: 0 }, lookA: { value: new THREE.Vector2(1, 1) }, tone: { value: new THREE.Vector3(1, 1, 1) }, shade: { value: new THREE.Vector3() }, half_: { value: new THREE.Vector3(1, 1, 1) } });
