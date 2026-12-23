@@ -8,6 +8,8 @@ From [Poly Haven](https://polyhaven.com), released under CC0. They were re-grade
 
 **Materials:** rock_face_03, marble_cliff_01, aerial_rocks_02, forest_leaves_02, leafy_grass, forest_ground_04, asphalt_02, bark_brown_02, pine_bark, painted_plaster_wall, worn_plaster_wall, old_stone_wall, japanese_stone_wall, clay_roof_tiles_02, grey_roof_tiles, cobblestone_floor_08, concrete_layers_02
 
+**Interiors:** leather_white, rosewood_veneer1
+
 **Rocks:** mountainside, namaqualand_cliff_01, namaqualand_cliff_02, rock_face_01, rock_face_02, boulder_01, rock_moss_set_01
 
 **Plants and foliage:** jacaranda_tree, tree_small_02, island_tree_01, grass_medium_01, grass_medium_02, fern_02, shrub_01, shrub_02, shrub_04, periwinkle_plant

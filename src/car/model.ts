@@ -5,8 +5,11 @@ import { std } from '../render/shared';
 import { CarU, carMaterials, carUniforms, dress, Mats } from './materials';
 import type { Vehicle } from './physics';
 import type { Build, CarSpec } from './specs';
+import type { Cockpit } from './cockpit';
 
-const files = new Map<string, Promise<THREE.Group>>(); const file = (n: string) => { let p = files.get(n); if (!p) files.set(n, p = glb(`models/${n}.glb`).then((g: any) => g.scene)); return p; };
+const files = new Map<string, Promise<THREE.Group>>(); const file = (n: string) => { let p = files.get(n); if (!p) files.set(n, p = glb(`models/${n}.glb`).then((g: any) => metres(g.scene))); return p; };
+/** Files store positions squeezed into a small range. Unpacks them to metres, so that patterns, dirt and dents land where they should. */
+function metres(s: THREE.Group) { const v = new THREE.Vector3(), done = new Set<any>(); for (const n of s.children) { const whole = /^(body|cabin|wing)$/.test(n.name), k = n.scale.clone(), t = whole ? n.position.clone() : new THREE.Vector3(); n.traverse((o: any) => { const g = o.geometry as THREE.BufferGeometry | undefined, a = g?.attributes.position; if (!g || !a || done.has(a)) return; done.add(a); const P = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a as any, i).multiply(k).add(t); v.toArray(P, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); }); n.scale.set(1, 1, 1); if (whole) n.position.set(0, 0, 0); } return s; }
 const CORNERS = ['FL', 'FR', 'RL', 'RR'];
 let blobMat: THREE.Material, blobGeo: THREE.BufferGeometry, discTex: THREE.Texture;
 function blob(c: CarSpec) { blobGeo ??= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); blobMat ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexShader: 'varying vec2 q; void main(){ q = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 q; void main(){ vec2 d = max(abs(q) - vec2(.52, .70), 0.) / vec2(.48, .30); float a = 1. - smoothstep(0., 1., length(d)); gl_FragColor = vec4(0., 0., 0., a * a * .82); }' }); const m = new THREE.Mesh(blobGeo, blobMat); m.scale.set(c.wid * 1.5, 1, c.len * 1.32); m.position.y = 0.015; m.renderOrder = 1; return m; }
@@ -34,13 +37,15 @@ export class CarModel {
   showFar(on: boolean) { if (!this.far) { if (!on) return; this.makeFar(); } if (this.far!.visible === on) return; this.far!.visible = on; if (this.level >= 0) { this.lv[this.level].b.visible = !on; this.roots[this.level].visible = !on; } }
   has(l: number) { return !!this.lv[l]; }
   show(l: number) { if (l === this.level || !this.lv[l]) return; this.lv.forEach((L, i) => { if (L) { L.b.visible = i === l; this.roots[i].visible = i === l; } }); if (this.far) this.far.visible = false; this.level = l; const L = this.lv[l]; for (let i = 0; i < 4; i++) { this.roots[l].add(this.blurs[i]); if (L.w[i]) this.blurs[i].position.copy(L.w[i].position).x += (i & 1 ? 1 : -1) * this.c.Rf * 0.30; } }
-  dress(b: Build) { this.build = b; dress(this.mats, this.u, b); for (const L of this.lv) if (L?.wing) L.wing.visible = b.wing; this.blurMat.color.set(b.rim).multiplyScalar(1.1); void this.spokes(b.spokes); this.body.position.y = -b.ride * 0.012; }
+  dress(b: Build) { this.build = b; this.kit?.dress(b); dress(this.mats, this.u, b); for (const L of this.lv) if (L?.wing) L.wing.visible = b.wing; this.blurMat.color.set(b.rim).multiplyScalar(1.1); void this.spokes(b.spokes); this.body.position.y = -b.ride * 0.012; }
   private async spokes(id: string) {
     const back = id === this.c.spokes; if (!back) { const g = await file('wheels'); this.rims = g; } if (this.build?.spokes !== id) return;
     for (const L of this.lv) if (L) L.s.forEach((o, i) => { if (!o) return; let alt = o.getObjectByName('alt'); if (alt) o.remove(alt); for (const m of o.children) m.visible = back; if ((o as any).isMesh) (o as THREE.Mesh).layers.set(back ? 0 : 31); if (!back) { alt = (this.rims!.getObjectByName('rim_' + id) || this.rims!.children[0]).clone(true); alt.name = 'alt'; const k = (i < 2 ? this.c.Rf : this.c.Rr) / 0.33; const w = L.w[i]; void w; alt.position.set((i & 1 ? 1 : -1) * (this.offs(i) - 0.1), 0, 0); alt.scale.set(1, k, k); if (i & 1) alt.rotation.y = Math.PI; alt.traverse((m: any) => { if (m.isMesh) { m.material = this.mats[m.material.name] || this.mats.rim; m.castShadow = false; } }); o.add(alt); } });
   }
   private offs(i: number) { const w = { serano: [0.245, 0.305], vento: [0.255, 0.335], classica: [0.205, 0.225] }[this.c.id] || [0.2, 0.2]; return w[i < 2 ? 0 : 1] / 2 * 0.8; }
-  cockpit(on: boolean) { for (const L of this.lv) if (L?.cabin) L.cabin.visible = true; this.shadow.visible = true; void on; }
+  /** The detailed interior; it takes the place of the simple one while someone sits inside. */
+  kit?: Cockpit;
+  cockpit(on: boolean) { const k = !!this.kit && on; this.kit?.sit(k); for (const L of this.lv) { if (L?.cabin) L.cabin.visible = !k; if (L?.st) L.st.visible = !k; } }
   /** Copies the simulated car into the scene. */
   sync(v: Vehicle, dt: number, lead = 0) {
     const r = this.root, fx = Math.sin(v.h), fz = -Math.cos(v.h); r.position.set(v.x + (fx * v.u - fz * v.v) * lead, v.y, v.z + (fz * v.u + fx * v.v) * lead); r.rotation.set(Math.atan(v.slopeP), -(v.h + v.r * lead), Math.atan(v.slopeR)); this.body.rotation.set(-v.pitch * -1, 0, v.roll * 1); this.body.position.y = (this.build ? -this.build.ride * 0.012 : 0) + clamp(v.heave, -0.05, 0.05);
@@ -52,5 +57,5 @@ export class CarModel {
   /** Blurs the wheels as if rolling, for photos of a parked car. */
   spin(k: number) { if (k <= 0) return; this.blurMat.opacity = Math.max(this.blurMat.opacity, 0.85 * smooth(0, 0.5, k)); for (const b of this.blurs) b.visible = true; }
   lights(head: number) { this.head = head; this.u.uHeadL.value = head; this.u.uTailL.value = 0.25 + head * 0.9 + this.brakeL * 6.5; }
-  dispose() { this.far?.geometry.dispose(); this.root.removeFromParent(); for (const k in this.mats) this.mats[k].dispose(); }
+  dispose() { this.kit?.dispose(); this.far?.geometry.dispose(); this.root.removeFromParent(); for (const k in this.mats) this.mats[k].dispose(); }
 }

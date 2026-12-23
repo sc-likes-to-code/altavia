@@ -130,3 +130,6 @@ body.signed #hud .tl .sign { opacity: 0; } #hud .tl .sign { transition: opacity 
 @media (orientation: landscape) and (max-height: 520px) { .touch #hud .spd { width: 116px; bottom: calc(10px + var(--sb)); } .touch #hud .spd .v { font-size: 56px; display: block; } .touch #hud .spd .u { display: block; margin-top: 7px; font-size: 15px; } .touch #hud .rev { height: 16px; } .touch #hud .st { margin-top: 7px; font-size: 14px; } }
 /* a bend warning drops below a place sign instead of hiding behind it */
 #hud .turn { transition: opacity .25s, top .3s; } body.signed:not(.fin) #hud .turn { top: calc(14% + 104px + var(--st)); } @media (orientation: portrait) { body.signed.touch:not(.fin) #hud .turn { top: calc(176px + var(--st)); } }
+
+/* In the driver's seat the car's own dials and map do this job. */
+#hud.cab .spd, #hud.cab .map, #hud.cabs .map { visibility: hidden; }
