@@ -73,7 +73,7 @@ export class CarModel {
   spin(k: number) { if (k <= 0) return; this.blurMat.opacity = Math.max(this.blurMat.opacity, 0.85 * smooth(0, 0.5, k)); for (const b of this.blurs) b.visible = true; }
   lights(head: number) { this.head = head; this.u.uHeadL.value = head; this.u.uTailL.value = 0.25 + head * 0.9 + this.brakeL * 6.5; }
   /** Takes off everything above the windows, to look at the driver. */
-  private cut?: THREE.Plane[]; open(on: boolean) { if (on === !!this.cut) return; this.cut = on && this.pilot ? [new THREE.Plane()] : undefined; this.trim(); for (const k in this.mats) { if (/^(leather2?|gauges|nav|badge|script)$/.test(k)) continue; const m = this.mats[k]; m.clippingPlanes = this.cut ?? null; m.clipShadows = true; m.needsUpdate = true; } }
+  private cut?: THREE.Plane[]; open(on: boolean) { if (on === !!this.cut) return; this.cut = on && this.pilot ? [new THREE.Plane()] : undefined; this.trim(); for (const k in this.mats) { if (/^(leather2?|gauges|nav|badge|script)$/.test(k)) continue; const m = this.mats[k]; m.clippingPlanes = this.cut ?? null; m.clipShadows = true; if (k === 'tail') m.visible = !on; if (k === 'paint') m.side = on ? THREE.DoubleSide : THREE.FrontSide; /* the open shell shows its inside */ m.needsUpdate = true; } }
   private trim() { if (!this.cut || !this.pilot) return; this.root.updateMatrixWorld(true); this.cut[0].set(DOWN, this.pilot.head.y - 0.125).applyMatrix4(this.body.matrixWorld); }
   dispose() { this.gone = true; this.kit?.dispose(); this.pilot?.dispose(); freeLivery(this.u.tLiv.value); this.u.tLiv.value = null; this.far?.geometry.dispose(); this.root.removeFromParent(); for (const k in this.mats) this.mats[k].dispose(); }
 }

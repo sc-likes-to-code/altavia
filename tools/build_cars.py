@@ -76,7 +76,7 @@ def serano():
     mirror_set(car, B, (.50, .79, .93), 1.); handle(car, B, -.50, .735); plate_set(car, B, 2.235, -2.245, .385, .535); wipers(car, B, .80)
     badge(car, B, (2.6, 0, .60), (-1, 0, 0), .032); text_rear(car, B, .672, .62, .046)
     cabin(car, dict(dash=.46, w=.66, top=.855, ys=.355, wheel=(.30, .355, .775), seat=-.28, floor=.24, mir=.24)); car.add('leather', box((-.95, 0, .66), (.5, 1.2, .3), .08), node='cabin')
-    race(car, B, spec, FX, RX, .33, .334, (.358, .368), zs=.125, ws=.86, can=((1.15, .36, .43, 28, 57), (1.15, .47, .55, 30, 57)), sk=(.80, -.80, .115)); gtwing(car, 1.72, .30, (-2.02, 1.235), (-1.70, .925)); scoop(car, B, -.02, -.62, .30, .070); hook(car, (2.23, -.52, .155)); pins(car, B, [(1.80, .40)])
+    race(car, B, spec, FX, RX, .33, .334, (.358, .368), zs=.125, ws=.86, can=((1.15, .36, .43, 28, 57), (1.15, .47, .55, 30, 57)), sk=(.80, -.80, .115)); gtwing(car, 1.72, .30, (-2.02, 1.235), (-1.70, .925)); scoop(car, B, -.02, -.62, .30, .070); hook(car, B, -.52, .155, 2.23); pins(car, B, [(1.80, .40)])
     W = dict(kind='Y', n=7, dish=.035); wheel(car, 'wheelFL', (FX, .775, .330), .330, .264, .245, 1, W, .192, 1); wheel(car, 'wheelFR', (FX, -.775, .330), .330, .264, .245, -1, W, .192, 1); wheel(car, 'wheelRL', (RX, .765, .337), .337, .270, .305, 1, W, .192, -1); wheel(car, 'wheelRR', (RX, -.765, .337), .337, .270, .305, -1, W, .192, -1)
     return car, pivots(FX, RX, .775, .765, .330, .337, (.30, .355, .775))
 
@@ -144,7 +144,7 @@ def vento():
     mirror_set(car, B, (.72, .79, .90), .95); handle(car, B, -.42, .69); plate_set(car, B, TF, TR, .335, .592); wipers(car, B, 1.02); badge(car, B, (2.7, 0, .52), (-1, 0, -.1), .030); text_rear(car, B, .815, .34)
     cabin(car, dict(dash=.78, w=.66, top=.80, ys=.36, wheel=(.62, .36, .735), seat=.02, floor=.17, mir=.235)); car.add('leather', box((-.66, 0, .60), (.10, 1.35, .68), .04), node='cabin')
     D = dict(kind='twin', n=5, dish=.045); [wheel(car, f'wheel{k}', (FX if k[0] == 'F' else RX, (.80 if k[0] == 'F' else .785) * (1 if k[1] == 'L' else -1), .338 if k[0] == 'F' else .352), *((.338, .271, .255) if k[0] == 'F' else (.352, .283, .335)), 1 if k[1] == 'L' else -1, D, .20, 1 if k[0] == 'F' else -1) for k in ('FL', 'FR', 'RL', 'RR')]
-    race(car, B, spec, FX, RX, .338, .350, (.368, .385), zs=.105, ws=.90, can=((1.25, .30, .37, 28, 54), (1.25, .41, .48, 30, 54)), sk=(.90, -.80, .095)); gtwing(car, 1.80, .34, (-2.10, 1.24), (-1.72, .905), .46); scoop(car, B, -.06, -.52, .34, .085); hook(car, (2.27, -.50, .155)); pins(car, B, [(2.0, .52)]); return car, pivots(FX, RX, .80, .785, .338, .352, (.62, .36, .735))
+    race(car, B, spec, FX, RX, .338, .350, (.368, .385), zs=.105, ws=.90, can=((1.25, .30, .37, 28, 54), (1.25, .41, .48, 30, 54)), sk=(.90, -.80, .095)); gtwing(car, 1.80, .34, (-2.10, 1.24), (-1.72, .905), .46); scoop(car, B, -.06, -.52, .34, .085); hook(car, B, -.50, .155, 2.27); pins(car, B, [(2.0, .52)]); return car, pivots(FX, RX, .80, .785, .338, .352, (.62, .36, .735))
 
 def race(car, B, spec, FX, RX, zf, zr, ar, zs, ws, can, sk, fl=(.030, .038), out=.075):
     """The race kit: wide arches, splitter, dive planes and side blades."""
@@ -199,7 +199,7 @@ def classica():
     race(car, B, spec, FX, RX, .315, .315, (.345, .345), zs=.175, ws=.72, can=(), sk=(.80, -.72, .175, .05), fl=(.052, .066), out=.05); ducktail(car, B, -1.70, -2.10, .60, .085)
     y = np.linspace(-.74, .74, 41); x = spec['xf'](y, np.full(41, .30)); top = np.stack([x - .012, y, np.full(41, .315)], 1); low = np.stack([x + .035, y, np.full(41, .180)], 1); car.add('paint', slab(top, low, .012, (1, 0, .4)), node='aero')
     for yy in (.20, .42): c = B.ray((3, yy, .53), (-1, 0, 0))[0] + [.045, 0, 0]; L = lambda pr: (lambda m: m if m.N[-1][2] > 0 else m.flip())(lathe(pr, 26, 'z')); R = frame((1, 0, .02), (0, 0, 1)); car.add('chrome', L([(.030, -.085), (.062, -.055), (.080, -.01), (.082, .006), (.077, .012), (.073, .004)]).both2().xf(R, c), True, node='aero'); car.add('headlight', L([(.073, .002), (.055, .012), (.025, .018), (0, .019)]).both2().xf(R, c), True, node='aero')
-    hook(car, (2.10, -.62, .30)); pins(car, B, [(1.72, .34)]); P = [B.ray((.62, abs(b), 3), (0, 0, -1)) for b in np.linspace(-.50, .50, 17)]; q = [p[0] * [1, 0, 1] + [0, b, 0] + p[1] * [1, 0, 1] * .003 for p, b in zip(P, np.linspace(-.50, .50, 17))]; car.add('leather2', slab(np.array(q) + [.017, 0, .003], np.array(q) - [.017, 0, -.003], .004), node='aero')
+    hook(car, B, -.62, .30, 2.10); pins(car, B, [(1.72, .34)]); P = [B.ray((.62, abs(b), 3), (0, 0, -1)) for b in np.linspace(-.50, .50, 17)]; q = [p[0] * [1, 0, 1] + [0, b, 0] + p[1] * [1, 0, 1] * .003 for p, b in zip(P, np.linspace(-.50, .50, 17))]; car.add('leather2', slab(np.array(q) + [.017, 0, .003], np.array(q) - [.017, 0, -.003], .004), node='aero')
     for i in (0, 1): car.add('chrome', tube(spline([(.55, .70, .215 + i * 0), (.35, .80, .225), (-.10, .855, .235), (-.52, .875, .235)], 6) + [0, 0, .062 * i], .026, 9), True, node='aero'); car.add('gap', lathe([(.024, .004), (0, .004)], 14, 'x').xf([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], (-.519, .875, .235 + .062 * i)), True, node='aero')
     cabin(car, dict(dash=.20, w=.60, top=.865, ys=.33, wheel=(.02, .33, .785), seat=-.52, floor=.27, mir=.20, ss=.94)); D = dict(kind='star', n=5, dish=.03); [wheel(car, f'wheel{k}', (FX if k[0] == 'F' else RX, (.735 if k[0] == 'F' else .745) * (1 if k[1] == 'L' else -1), .315), .315, .218, .205 if k[0] == 'F' else .225, 1 if k[1] == 'L' else -1, D, .135, 1 if k[0] == 'F' else -1) for k in ('FL', 'FR', 'RL', 'RR')]
     return car, pivots(FX, RX, .735, .745, .315, .315, (.02, .33, .785))
@@ -234,7 +234,7 @@ def racer(c):
     gc = c['zs']; car.add('gap', box((0, 0, gc + .02), (TF - TR - .5, 2 * W - .45, .03))); flare(car, B, FX, Rf, af, .030, node='body'); flare(car, B, RX, Rr, ar, .036, node='body'); splitter(car, spec['xf'], gc, .085, W - .07, 'body', B=B); [canard(car, B, *q, node='body') for q in c['can']]; skirt(car, B, FX - af - .06, RX + ar + .04, gc + .005, .07, 'body'); car.add('carbon', box(((FX + RX) / 2, W - .13, gc + .05), (FX - RX - af - ar - .04, .10, .085), .02), True); diffuser(car, TR + .52, TR + .02, W - .24, gc + .005, gc + .15, 5); gtwing(car, *c['wing'], node='body')
     if 'scoop' in c: scoop(car, B, *c['scoop'], node='body')
     if 'fin' in c: sharkfin(car, B, *c['fin'])
-    hook(car, (TF - .03, -W * .55, gc + .06), 'body'); mirror_set(car, B, c['mir'], .92)
+    hook(car, B, -W * .55, gc + .06, TF - .03, 'body'); mirror_set(car, B, c['mir'], .92)
     # cockpit: cage and seat; the game puts the driver in
     dx, dz, sx, fz = c['cab']; car.add('leather', box((dx, 0, dz), (.34, 2 * wb - .12, .17), .05), node='cabin'); cage(car, dx + .02, sx - .42, c['roof'][1] - .075, wt * .92, fz + .1, fz + .1); s = .34 if wt > .42 else .25; seat(car, sx, s, fz, .95, 'black')
     S_ = lambda m: car.add('leather', m.xf(None, (dx - .30, s, dz + .02)), node='steering'); S_(tube([(0, .15 * math.cos(q), .11 * math.sin(q)) for q in np.linspace(0, TAU, 21)], .014, 6)); S_(box((0, 0, 0), (.03, .22, .10), .01))

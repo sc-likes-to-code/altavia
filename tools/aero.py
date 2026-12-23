@@ -53,7 +53,9 @@ def gills(car, body, B, x, y, n=5, dx=.042, w=.17, tilt=0.):
 def blades(car, B, o, v, vs, y0, y1, mat='carbon', w=.05, tilt=.018, both=True):
     for q in vs:
         p = np.asarray(o, float) + np.asarray(v, float) * q; ys = np.linspace(y0, y1, 12); P = np.array([(lambda h: h[0])(B.ray((p[0], abs(a), 3), (0, 0, -1))) * [1, np.sign(a) or 1, 1] for a in ys]); car.add(mat, slab(P + [w / 2, 0, -.006 - tilt], P + [-w / 2, 0, -.002 + tilt * .4], .005), both)
-def hook(car, p, node='aero', d=(1, 0, 0), r=.030): a = np.linspace(0, TAU, 21); c = np.asarray(p, float) + np.asarray(d, float) * r; car.add('caliper', tube(np.stack([c[0] + np.cos(a) * r, np.full(21, c[1]), c[2] + np.sin(a) * r], 1), .0065, 7), node=node)
+def hook(car, B, y, z, x0, node='aero', r=.030):
+    """Yellow tow ring. It stands on the nose at (y, z), wherever the bodywork is there; x0 is used where nothing is behind it."""
+    h = B.ray((3.2, abs(y), z), (-1, 0, 0)); x = float(h[0][0]) if h is not None else x0; print('hook', round(x, 3), x0); c = np.array([x - .012 + r, y, z]); a = np.linspace(0, TAU, 21); car.add('caliper', tube(np.stack([c[0] + np.cos(a) * r, np.full(21, c[1]), c[2] + np.sin(a) * r], 1), .0065, 7), node=node)
 def scoop(car, B, x0, x1, w, h, node='aero', mat='carbon'):
     G = []; k = 17
     for t in np.linspace(0, 1, 12):
