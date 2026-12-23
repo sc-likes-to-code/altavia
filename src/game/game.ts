@@ -27,7 +27,7 @@ import { Traffic } from './traffic';
 import { Film } from './film';
 import { best, fmt, Level, medalFor, MEDALS, Mode, Race, rivalStep, saveHonour, saveRun, Trial } from './race';
 import { PhotoMode } from './photo';
-import { Replay } from './replay';
+import { type Clip, Replay } from './replay';
 import { clock, type Day, done as doneOn, file as fileDay, goals, medalOf, streak } from './daily';
 import { bestChain, bestStyle, keepChain, keepStyle, Style } from './style';
 import { Tape } from './tape';
@@ -291,7 +291,10 @@ export class Game {
     if (this.mN & 1) this.shootRear();
     r.setRenderTarget(null); r.setViewport(...this.mBox as [number, number, number, number]); this.mQ.m.uniforms.t.value = this.mRT!.texture; this.mQ.m.uniforms.e.value = this.pipe.expo * MOODS[this.mood || 'day'].exposure; r.render(this.mQ.s, this.mQ.c); r.setViewport(0, 0, W, this.canvas.height);
   }
+  /** A replay being saved as a video. */
+  clip?: Clip;
   draw(dt: number) {
     this.resize(); const c = this.cam; this.sky.update(c); this.world.update(c, this.v.s, dt); this.r.info.reset(); if (this.refl.rt && this.screen !== 'load') this.refl.update(this.scene, this.sky, this.car.root.position.clone().setY(this.car.root.position.y + 0.9), [this.car.root, this.fx.group]); this.glassStep(); this.sky.update(c); this.pipe.render(this.scene, this.sky.bg, this.sky.bgCam, c, this.sky.sunDir); if (this.mirror && this.screen === 'drive' && !this.photo.size) this.drawMirror(); this.world.scatter.rear = this.mirror || this.rig.rear || this.glass; this.fx.skids.flush(); void lerp; void this.gearWas; void this.jIdx; void this.bestSet; void FOG_GLSL;
+    if (!this.photo.size) this.clip?.take();
   }
 }
