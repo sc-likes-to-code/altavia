@@ -8,6 +8,7 @@ An alpine driving game that runs in the browser, on phones and PCs. One 24.9 km 
 
 - **An opening that is part of the drive**: loading follows the real height profile of the road past pictures of its seven places, the last picture turns into a live film of your car, and any key starts the engine
 - **Free drive** among other racing cars, with light that changes along the road, from after-rain to night
+- **Championship**: seven races from first light to night, each with its own weather, with points, a grid that puts the leader at the back, a table after every round and a trophy at the end. Your place is kept between visits
 - **Road race** against rivals at three levels, with live gaps to the cars ahead and behind, and **time trial** for gold, silver and bronze times and against the ghost of your best run
 - **A proper finish**: a start and finish arch at every stage, slow motion over the line, confetti and fireworks for the first three, a podium, medals, and your best result kept for each stage
 - **Drive or race with a friend** on any two devices, by code or link
@@ -45,7 +46,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the site to `dist`. `npm test` checks that the opening matches the road, the road geometry, that everything at the roadside is solid, that the finish and the photo angles fit everywhere on the road, and drives every car through performance laps, crashes and some deliberately bad driving.
+`npm run build` writes the site to `dist`. `npm test` checks that the opening matches the road, the road geometry, that everything at the roadside is solid, that the championship adds up, that the finish and the photo angles fit everywhere on the road, and drives every car through performance laps, crashes and some deliberately bad driving.
 
 ## Driving with a friend
 

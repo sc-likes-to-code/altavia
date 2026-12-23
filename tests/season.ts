@@ -1,0 +1,11 @@
+// The championship: points, ties, the grid, what is kept, and the trophies.
+import * as Q from '../src/game/season'; import { Route } from '../src/world/route'; import { MOODS } from '../src/world/sky';
+const mem: Record<string, string> = {}; (globalThis as any).localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; }, removeItem: (k: string) => { delete mem[k]; } };
+ let bad = 0; const ok = (t: string, a: unknown, b: unknown) => { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log(`${t}: ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); } };
+const R = new Route(); ok('one round per place', Q.ROUNDS.map(r => r.id), R.stages.map(s => s.id)); for (const r of Q.ROUNDS) ok(`light for ${r.id}`, r.time in MOODS, true);
+const q = Q.startSeason('expert', 5), [me, a, b, c, d, e] = q.names; ok('you start the first round last', Q.grid(q), [a, b, c, d, e, me]);
+Q.score(q, [a, me, b, c, d, e]); ok('first points', Q.table(q).map(r => [r.name, r.pts]), [[a, 25], [me, 18], [b, 15], [c, 12], [d, 10], [e, 8]]); ok('leader starts at the back', Q.grid(q), [e, d, c, b, me, a]);
+Q.score(q, [me, a, b, c, d, e]); { const T = Q.table(q); ok('level on points and wins: the last race decides', T.slice(0, 2).map(r => r.name), [me, a]); ok('climb', [T[0].up, T[1].up, T[0].gain], [1, -1, 25]); } ok('kept on the device', JSON.parse(mem['altavia.season.v1']).now.order.length, 2);
+for (let i = 2; i < 7; i++) { ok(`not over after ${i}`, Q.over(q), false); Q.score(q, [b, a, me, c, d, e]); } ok('over after seven', Q.over(q), true); ok('final order', Q.table(q).slice(0, 3).map(r => [r.name, r.pts]), [[b, 155], [a, 133], [me, 118]]); ok('bronze', Q.cup('expert'), 3);
+const w = Q.startSeason('expert', 4); ok('four rivals on small devices', w.names.length, 5); for (let i = 0; i < 7; i++) Q.score(w, [me, a, b, c, d]); ok('gold replaces bronze', Q.cup('expert'), 1); const z = Q.startSeason('expert', 4); for (let i = 0; i < 7; i++) Q.score(z, [a, b, c, d, me]); ok('a worse year does not', Q.cup('expert'), 1); Q.dropSeason(); ok('given up', Q.season(), undefined); ok('trophies stay', Q.cup('expert'), 1); Q.clearSeasons(); ok('all deleted', Q.cup('expert'), 0);
+console.log(bad ? `SEASON FAILED ${bad}` : 'season ok'); process.exit(bad ? 1 : 0);
