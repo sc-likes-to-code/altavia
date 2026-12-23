@@ -30,11 +30,12 @@ export async function roadMaterial() {
       // water: thin film everywhere when wet, standing puddles in the dips
       float low = nz.g * .62 + nz3.r * .38 + .10 * tr + .07 * smoothstep(2.6, 4.2, al) - .02; float lvl = uWet * (1. - vR.z); float pud = smoothstep(.0, .05, low - mix(1.05, .47, lvl)) * smoothstep(.02, .2, lvl);
       float film = lvl * (1. - .35 * tr); c *= 1. - .48 * max(film, pud); ro = mix(ro, .36, film * .8); ro = mix(ro, .035, pud); bump *= 1. - pud * .985; bump *= 1. - .35 * film;
-      if (uRain > .01 && dist < 45.) { vec2 g = vWP.xz * 3.; vec2 id = floor(g), f = fract(g) - .5; float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 4375.5), t = fract(uTime * 1.6 + h); float r = length(f + (h - .5) * .5) - t * .42; bump += normalize(f + 1e-4) * sin(r * 50.) * exp(-r * r * 260.) * (1. - t) * uRain * max(pud, film * .5) * .8; }
+      // rain landing: small rings, a few centimetres wide, that open and fade within half a second
+      if (uRain > .01 && dist < 24.) { vec2 rip = vec2(0.); for (int k = 0; k < 2; k++) { vec2 g = vWP.xz * (k == 0 ? 6.5 : 10.) + float(k) * 7.3; vec2 id = floor(g), f = fract(g) - .5; vec3 h = fract(sin(vec3(dot(id, vec2(41.3, 289.1)), dot(id, vec2(127.1, 31.7)), dot(id, vec2(74.7, 157.3)))) * 4375.5453); float cl = uTime * (1.5 + h.x) + h.y * 9., t = fract(cl); vec2 o = f - (fract(h.xz * 7. + floor(cl) * .618) - .5) * .5; float r = length(o); rip += o / (r + 1e-3) * sin((r - t * .30) * 44.) * exp(-pow((r - t * .30) * 15., 2.)) * (1. - t) * (1. - t) * smoothstep(.5, .32, r); } bump += rip * uRain * max(pud, film * .55) * smoothstep(24., 5., dist) * .75; }
       vec3 N = normalize(vWN); vec3 T = normalize(cross(N, vec3(0., 0., 1.))); vec3 B = cross(N, T); gN = normalize(N + (T * bump.x - B * bump.y) * .75); gR = ro; gPud = max(pud, film * .45); gEm = vec3(0.);
       diffuseColor.rgb = c; }`,
     rough: 'roughnessFactor = clamp(gR, .03, 1.);', normal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
-    ibl: /* glsl */`{ float sky = mix(1., .06, vR.z); irradiance *= mix(sky, sky * vR.w, .6); radiance *= mix(sky * vR.w, sky, .25);
+    ibl: /* glsl */`{ radiance = mix(radiance, min(radiance, uFogCol * 2.), uRain); float sky = mix(1., .06, vR.z); irradiance *= mix(sky, sky * vR.w, .6); radiance *= mix(sky * vR.w, sky, .25);
       if (gPud > .04) { vec3 V = normalize(vWP - cameraPosition), R = reflect(V, normalize(mix(vWN, gN, .4))); vec4 h = ssr(vWP + vWN * .02, R, gR, 90.); radiance = mix(radiance, h.rgb, h.a * smoothstep(.04, .3, gPud)); } }`,
     out: '{ vec3 g = reflectedLight.directSpecular; float k = 1.1 * max(g.r, max(g.g, g.b)); outgoingLight -= g * k / (1. + k); } if (vR.z > .01) outgoingLight += diffuseColor.rgb * vec3(1., .74, .46) * vR.z * (.55 + .5 * pow(.5 + .5 * cos(vR.y * 6.2832 / 12.), 3.));', indoor: 'vR.z * .8',
   });

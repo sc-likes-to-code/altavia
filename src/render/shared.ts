@@ -117,6 +117,7 @@ export function enhance<T extends THREE.Material>(m: T, p: Patch = {}): T {
     f = f.replace('#include <opaque_fragment>', `
       { vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += localLights(vWP, wn) * (diffuseColor.rgb * (1. - .5 * metalnessFactor) + .02); }
       ${p.out || ''}
+      if (any(isnan(outgoingLight)) || any(isinf(outgoingLight))) outgoingLight = vec3(0.); outgoingLight = clamp(outgoingLight, 0., 80.); // one bad pixel would bloom into a coloured blob
       outgoingLight = airFog(outgoingLight, vWP, ${p.indoor || '0.'});
       #include <opaque_fragment>`)
       .replace('#include <fog_fragment>', '');

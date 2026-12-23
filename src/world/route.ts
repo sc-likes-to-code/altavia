@@ -17,7 +17,7 @@ export class Route {
   env: Record<keyof Env, Float32Array> = {} as any;
   stages: StageInfo[] = []; built: Built[] = []; solids = new Solids();
   private grid = new Map<number, number[]>(); private cell = 48;
-  private coarse: Float32Array; private nc: number;
+  private coarse: Float32Array; private cosH: Float32Array; private sinH: Float32Array; private nc: number;
 
   constructor() {
     // Curvature from the segment list, then smoothed so corners open and close like real clothoids.
@@ -76,7 +76,7 @@ export class Route {
     for (let e = 60; e > 0; e--) c.push(this.x[0] - Math.sin(this.h[0]) * e * 40, this.z[0] + Math.cos(this.h[0]) * e * 40, 0);
     for (let i = 0; i < n; i += step) c.push(this.x[i], this.z[i], i);
     for (let e = 1; e <= 60; e++) c.push(this.x[n - 1] + Math.sin(this.h[n - 1]) * e * 40, this.z[n - 1] - Math.cos(this.h[n - 1]) * e * 40, n - 1);
-    this.coarse = new Float32Array(c); this.nc = c.length / 3;
+    this.coarse = new Float32Array(c); this.nc = c.length / 3; this.cosH = new Float32Array(this.nc); this.sinH = new Float32Array(this.nc); for (let i = 0; i < this.nc; i++) { this.cosH[i] = Math.cos(this.h[c[i * 3 + 2]]); this.sinH[i] = Math.sin(this.h[c[i * 3 + 2]]); }
   }
   private key(x: number, z: number) { return Math.floor(x / this.cell) * 73856093 + Math.floor(z / this.cell) * 19349663; }
 
@@ -194,10 +194,10 @@ export class Route {
   /** Limits far() to the stretch of road that matters around a point. Call before sampling a tile. */
   focus(x: number, z: number, r: number) { const c = this.coarse, n = this.nc, D = new Float32Array(n); let m = 1e9; for (let i = 0; i < n; i++) { D[i] = Math.hypot(x - c[i * 3], z - c[i * 3 + 1]); if (D[i] < m) m = D[i]; } const L: number[] = []; for (let i = 0; i < n; i++) if (D[i] < m + r) L.push(i); this.near = Int32Array.from(L); }
   far(x: number, z: number) {
-    const c = this.coarse, N = this.near, n = N ? N.length : this.nc; let best = 1e18, bi = 0, w = 0, yy = 0, cl = 0, lk = 0, sl = 0, fl = 0, be = 0; const E = this.env;
+    const c = this.coarse, N = this.near, n = N ? N.length : this.nc; let best = 1e18, bi = 0, w = 0, yy = 0, cl = 0, lk = 0, sl = 0, fl = 0, be = 0, sd = 0; const E = this.env;
     for (let u = 0; u < n; u++) {
       const i = N ? N[u] : u, dx = x - c[i * 3], dz = z - c[i * 3 + 1], d2 = dx * dx + dz * dz; if (d2 < best) { best = d2; bi = i; }
-      const q = 1 / (d2 + 400), ww = q * q * q, j = c[i * 3 + 2]; w += ww; yy += ww * this.y[j]; cl += ww * E.cliff[j]; lk += ww * E.lake[j]; sl += ww * E.slopeR[j]; fl += ww * E.flat[j]; be += ww * E.bench[j];
+      const q = 1 / (d2 + 400), ww = q * q * q, j = c[i * 3 + 2]; w += ww; yy += ww * this.y[j]; cl += ww * E.cliff[j]; lk += ww * E.lake[j]; sl += ww * E.slopeR[j]; fl += ww * E.flat[j]; be += ww * E.bench[j]; const r = dx * this.cosH[i] + dz * this.sinH[i]; sd += ww * r / (Math.abs(r) + 40);
     }
     const idx = c[bi * 3 + 2]; let s = idx * DS, l: number;
     const dNear = Math.sqrt(best);
@@ -207,8 +207,9 @@ export class Route {
     const a = Math.abs(l), y = yy / w;
     const nearH = a < 170 ? this.ground(s, l, x, z) + this.tunnelHill(s, l) : 0; if (a < 70) return nearH;
     const t = smooth(70, 170, a), side = Math.sign(l) || 1;
-    const farH = y + this.natural(side, a - HALF, x, z, y, cl / w, lk / w, sl / w, fl / w, be / w);
-    return lerp(nearH, farH, t);
+    // Between two bends the land has to go over from one road's uphill side to the other's downhill side; a sudden change would stand there as a sheer wall.
+    const N2 = (q: number) => this.natural(q, a - HALF, x, z, y, cl / w, lk / w, sl / w, fl / w, be / w); const own = smooth(110, 330, a), k = (side > 0 ? 1 : 0) * (1 - own) + own * smooth(-0.75, 0.75, sd / w); const farH = y + (k > 0.995 ? N2(1) : k < 0.005 ? N2(-1) : N2(1) * k + N2(-1) * (1 - k));
+    const H = lerp(nearH, farH, t); return dNear > 1500 && H > 30 ? 30 + (H - 30) * (1 - smooth(1500, 2950, dNear)) : H; // the land sinks before its edge, and the mountains behind take over
   }
   lastInfo() { return this.info; }
   /** Extra height that buries the tunnel under the hill. */

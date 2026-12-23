@@ -21,7 +21,7 @@ const SKY_FS = /* glsl */`varying vec3 vD; uniform sampler2D a, b; uniform float
 vec3 dec(vec3 c){ c = pow(c, vec3(2.2)); return c / max(1. - c, .02); }
 vec3 smp(sampler2D t, vec3 d, float rot){ float u = atan(d.x, -d.z) / 6.2831853 + .5 - rot; float v = acos(clamp(d.y, -1., 1.)) / 3.14159265; vec2 uv = vec2(u, 1. - min(v / crop, .995)); vec2 dx = vec2(dFdx(vD.x), 0.); return dec(textureLod(t, uv, 0.).rgb); }
 void main(){ vec3 d = normalize(vD); d.y = max(d.y, -.02); d = normalize(d); vec3 c = smp(a, d, rotA) * gA; if (mixAB > .001) c = mix(c, smp(b, d, rotB) * gB, mixAB);
-  float s = max(dot(d, uSunDir), 0.); c = mix(c, uFogCol * (1.5 + d.y * .8 + .5 * sin(d.x * 5. + d.z * 3.) * d.y), cover); c += uSunCol * disc * (1. - cover) * (smoothstep(.99975, .99992, s) * 14. + pow(s, 900.) * 1.2 + pow(s, 60.) * .10);
+  float s = max(dot(d, uSunDir), 0.); c = min(c, vec3(mix(60., .05, smoothstep(0., .45, cover)))); c = mix(c, uFogCol * (1.5 + d.y * .8 + .5 * sin(d.x * 5. + d.z * 3.) * d.y), cover); c += uSunCol * disc * pow(1. - cover, 3.) * (smoothstep(.99975, .99992, s) * 14. + pow(s, 900.) * 1.2 + pow(s, 60.) * .10);
   vec3 f = mix(uFogCol, uFogSun, .75 * pow(s, 6.) + .25 * s * s * s); c = mix(c, f, haze * exp(-max(d.y, 0.) * 11.)); c += flash * vec3(.7, .8, 1.) * (.4 + d.y);
   gl_FragColor = vec4(c, 1.); }`;
 
@@ -54,17 +54,20 @@ export class Sky {
     }
     this.cur = name; this.busy = false; if (this.target && this.target !== name) { const q = this.target; this.target = ''; this.set(q, fade); } else this.target = '';
   }
-  private applyEnv(e: THREE.Texture, m: Mood) { this.scene.environment = e; this.scene.environmentRotation.set(0, -this.rot(m) * Math.PI * 2 - Math.PI / 2 + Math.PI / 2, 0); this.scene.environmentIntensity = m.env; }
+  private applyEnv(e: THREE.Texture, m: Mood) { this.scene.environment = e; this.scene.environmentRotation.set(0, -this.rot(m) * Math.PI * 2 - Math.PI / 2 + Math.PI / 2, 0); this.envI = m.env; this.shine(0); }
   private ca = new THREE.Color(); private cb = new THREE.Color();
   private mix(a: number, b: number, k: number, out: THREE.Color) { return out.copy(this.ca.set(a)).lerp(this.cb.set(b), k); }
+  private full = 1; private envI = 1;
+  /** Direct light, less what the clouds hold back. */
+  private shine(cover: number) { this.sun.intensity = this.full * (1 - 0.8 * cover); U.uSunCol.value.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.25); this.scene.environmentIntensity = this.envI * (1 - 0.45 * cover); }
   private apply(a: Mood, b: Mood, k: number) {
     const L = (x: number, y: number) => x + (y - x) * k; const el = L(a.el, b.el) * Math.PI / 180, az = L(a.az, b.az) * Math.PI / 180;
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); U.uSunDir.value.copy(this.sunDir); this.sun.position.copy(this.sunDir);
-    this.mix(a.sunCol, b.sunCol, k, this.sun.color); this.sun.intensity = L(a.sun, b.sun); U.uSunCol.value.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.25);
-    this.mix(a.fogCol, b.fogCol, k, U.uFogCol.value); this.mix(a.fogSun, b.fogSun, k, U.uFogSun.value); U.uFogDen.value = L(a.fog, b.fog); this.scene.environmentIntensity = L(a.env, b.env);
+    this.mix(a.sunCol, b.sunCol, k, this.sun.color); this.full = L(a.sun, b.sun);
+    this.mix(a.fogCol, b.fogCol, k, U.uFogCol.value); this.mix(a.fogSun, b.fogSun, k, U.uFogSun.value); U.uFogDen.value = L(a.fog, b.fog); this.envI = L(a.env, b.env); this.shine(0);
     const g = this.pipe.grade; g.exposure = L(a.exposure, b.exposure); g.sat = L(a.sat, b.sat); g.contrast = L(a.contrast, b.contrast); g.rays = L(a.rays, b.rays); this.mix(a.tint, b.tint, k, g.tint); this.lamps = L(a.lamps, b.lamps); this.wetBase = L(a.wet, b.wet);
   }
   set flash(v: number) { this.mat.uniforms.flash.value = v; }
   shadow(size: number, dist: number) { const s = this.sun.shadow; if (s.mapSize.x !== size) { s.mapSize.set(size, size); s.map?.dispose(); (s as any).map = null; } s.camera.far = dist; s.camera.near = 1; s.bias = -0.0006; s.normalBias = Math.min(0.14, dist / size * 1.1); s.radius = 1.6; }
-  update(cam: THREE.PerspectiveCamera) { this.mat.uniforms.cover.value = this.lamps > 0.9 ? U.uRain.value * 0.92 : 0; const b = this.bgCam; b.fov = cam.fov; b.aspect = cam.aspect; b.near = 100; b.far = 60000; b.position.copy(cam.position); b.quaternion.copy(cam.quaternion); b.updateProjectionMatrix(); b.updateMatrixWorld(); }
+  update(cam: THREE.PerspectiveCamera) { const cover = this.mat.uniforms.cover.value = this.lamps > 0.9 ? U.uRain.value * 0.96 : 0; this.shine(cover); const b = this.bgCam; b.fov = cam.fov; b.aspect = cam.aspect; b.near = 100; b.far = 60000; b.position.copy(cam.position); b.quaternion.copy(cam.quaternion); b.updateProjectionMatrix(); b.updateMatrixWorld(); }
 }

@@ -139,7 +139,7 @@ def vento():
     fb = groove((0, .8, 0), (0, 1, 0), (0, 0, 1), [(-1.70, .12), (-1.735, .40), (-1.78, .56), (-1.84, .66)], near=.25); rb = groove((0, .8, 0), (0, 1, 0), (0, 0, 1), [(1.66, .14), (1.70, .45), (1.76, .66), (1.84, .78)], near=.25); crease = groove((0, .8, 0), (0, 1, 0), (0, 0, 1), [(-1.00, .47), (-.5, .40), (.1, .375), (.62, .40)], near=.3)
     body, W = shut(body, [door, hood, deck, fb, rb]); car.add('gap', W, True); car.add('paint', body, True)
     inner(car, B, [(FX, .338, .368), (RX, .35, .385)], (1.05, -.75), .82, [si.dist, fi.dist, rf.dist, ci.dist, lambda m: np.linalg.norm(m.P - h0[0], axis=1) - .22]); headliner(car, B, [sw, ws], 1.05, -.72, .83)
-    car.add('carbon', box((0, .865, .135), (1.75, .07, .075), .022), True); lip(car, spec['xf'], .125, .03, .86, 1, .016, .34, 'carbon'); car.add('blacktrim', box((-1.96, 0, .27), (.36, 1.30, .11), .03)); diffuser(car, -1.72, -2.25, .72, .105, .235, 5); car.add('gap', box((0, 0, .14), (4.05, 1.55, .03)))
+    car.add('carbon', box((0, .865, .135), (1.75, .07, .075), .022), True); lip(car, spec['xf'], .125, .03, .86, 1, .016, .34, 'carbon'); car.add('blacktrim', box((-1.93, 0, .315), (.32, 1.50, .11), .03)); diffuser(car, -1.64, -2.17, .80, .105, .262, 5); car.add('gap', box((0, 0, .14), (4.05, 1.55, .03)))
     for y in (.09, .21): pipe(car, -2.21, y, .46, .056)
     mirror_set(car, B, (.72, .79, .90), .95); handle(car, B, -.42, .69); plate_set(car, B, TF, TR, .335, .592); wipers(car, B, 1.02); badge(car, B, (2.7, 0, .52), (-1, 0, -.1), .030); text_rear(car, B, .815, .34)
     cabin(car, dict(dash=.78, w=.66, top=.80, ys=.36, wheel=(.62, .36, .735), seat=.02, floor=.17, mir=.235)); car.add('leather', box((-.66, 0, .60), (.10, 1.35, .68), .04), node='cabin')
