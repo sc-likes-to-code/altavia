@@ -13,7 +13,7 @@ export const cleanCode = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, ''
 const cleanName = (t: unknown) => (typeof t === 'string' ? t.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 14) : '') || 'Friend';
 const num = (x: unknown, a: number, b: number) => (typeof x === 'number' && isFinite(x) ? clamp(x, a, b) : 0);
 /** Whatever arrives from the other side is untrusted: keep only fields we know, of the right kind and size. */
-function cleanBuild(car: number, raw: any): Build { const b: any = { ...stock(CARS[car]) }; if (raw && typeof raw === 'object') for (const k of Object.keys(b)) { const v = raw[k]; if (typeof v !== typeof b[k]) continue; if (typeof v === 'number') b[k] = num(v, -10, 10); else if (typeof v === 'boolean') b[k] = v; else if (typeof v === 'string' && /^[#\w \-]{0,24}$/.test(v)) b[k] = v; } return b; }
+function cleanBuild(car: number, raw: any): Build { const b: any = { ...stock(CARS[car]) }; if (raw && typeof raw === 'object') for (const k of Object.keys(b)) { const v = raw[k]; if (typeof v !== typeof b[k]) continue; if (k === 'num') b[k] = Math.round(num(v, 0, 99)); else if (typeof v === 'number') b[k] = num(v, -10, 10); else if (typeof v === 'boolean') b[k] = v; else if (typeof v === 'string' && /^[#\w \-]{0,24}$/.test(v)) b[k] = v; } return b; }
 
 export type LinkState = 'off' | 'opening' | 'waiting' | 'joining' | 'on' | 'error';
 export interface Go { mode: 'journey' | 'race'; stage: string; s: number; time: string; weather: string; journey: boolean }

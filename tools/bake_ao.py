@@ -11,7 +11,7 @@ for nd in J['nodes']:
     for p in J['meshes'][nd['mesh']]['primitives']: prims.append([nd.get('name', ''), J['materials'][p['material']]['name'], acc(p['attributes']['POSITION']).astype(float) + t, acc(p['attributes']['NORMAL']).astype(float), acc(p['indices']).reshape(-1, 3), p])
 see = {'glass', 'lens'}; V = []; F = []; n = 0
 for nm, mt, P, N, I, p in prims:
-    if mt in see or nm.startswith(('wing', 'rim_')): continue
+    if mt in see or nm.startswith(('wing', 'aero', 'road', 'rim_')): continue
     V.append(P); F.append(I + n); n += len(P)
 V = np.vstack(V); g = np.array([[-6, 0, -6], [6, 0, -6], [6, 0, 6], [-6, 0, 6]], float); F = np.vstack(F + [np.array([[n, n + 1, n + 2], [n, n + 2, n + 3]])]); tree = BVHTree.FromPolygons(np.vstack([V, g]).tolist(), F.tolist()); K = 40; k = np.arange(K) + .5; ph = k * 2.399963; r = np.sqrt(k / K); H = np.stack([r * np.cos(ph), r * np.sin(ph), np.sqrt(1 - r * r)], 1); REACH = .9
 for nm, mt, P, N, I, p in prims:

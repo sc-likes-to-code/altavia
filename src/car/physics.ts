@@ -22,7 +22,7 @@ export class Vehicle {
   constructor(public c: CarSpec, public R: Route, public hz = 240) { this.mass = c.mass; this.cl = c.cl; this.cda = c.cda; this.final = c.final; this.bias = c.bias; this.tyreWet = 0.2; }
   tune(b: Build) {
     const c = this.c; this.power = 1 + b.stage * 0.09; this.mass = c.mass * (1 - 0.012 * b.stage); const ty = b.tyre; this.grip = (ty === 'road' ? 0.95 : ty === 'wet' ? 0.94 : 1) * (1 + 0.025 * b.grip); this.tyreWet = ty === 'wet' ? 0.08 : ty === 'road' ? 0.17 : 0.2;
-    this.cl = c.cl + b.aero * 0.55 + (b.wing ? 0.45 : 0); this.cda = c.cda * (1 + b.aero * 0.04 + (b.wing ? 0.05 : 0)); this.final = c.final * (1 + b.final * 0.05); this.bias = clamp(c.bias + b.bias * 0.02, 0.45, 0.75);
+    this.cl = c.cl + b.aero * 0.55 - (b.wing ? 0 : c.id === 'classica' ? 0.12 : 0.45); this.cda = c.cda * (1 + b.aero * 0.04 - (b.wing ? 0 : 0.05)); this.final = c.final * (1 + b.final * 0.05); this.bias = clamp(c.bias + b.bias * 0.02, 0.45, 0.75);
   }
   get speed() { return Math.hypot(this.u, this.v); }
   get kmh() { return this.speed * 3.6; }

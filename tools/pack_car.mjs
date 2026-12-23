@@ -3,7 +3,7 @@
 import { NodeIO } from '@gltf-transform/core'; import { weld } from '@gltf-transform/functions'; import { MeshoptSimplifier as Z } from 'meshoptimizer';
 const [, , src, out, levels] = process.argv; await Z.ready; const io = new NodeIO(); let k = 0;
 // parts with fine silhouettes keep more, hidden ones less
-const W = { paint: 1, glass: 1, tyre: 1.3, rim: 1.1, black: 2.2, gap: 2.2, seal: 2, blacktrim: 1.4, leather: 1.6, leather2: 1.6, headliner: 3, lampbowl: 2.5, disc: 1.5, caliper: 1.5, carpet: 3, chrome: 1.2 };
+const W = { paint: 1, glass: 1, tyre: 1.3, rim: 1.1, black: 2.2, gap: 2.2, seal: 2, blacktrim: 1.4, leather: 1.6, leather2: 1.6, headliner: 3, lampbowl: 2.5, disc: 1.5, caliper: 1.5, carpet: 3, chrome: 1.2, carbon: 1.2 };
 /** Gives the low edge of the bodywork two sets of normals, one for the side and one for the floor, where they meet at a sharp corner. */
 function crease(p, top = .42) {
   const P = p.getAttribute('POSITION').getArray(), N = p.getAttribute('NORMAL').getArray(), I = p.getIndices().getArray(), at = new Map(), F = [], key = i => `${Math.round(P[i * 3] * 1e5)},${Math.round(P[i * 3 + 1] * 1e5)},${Math.round(P[i * 3 + 2] * 1e5)}`; const ids = new Array(P.length / 3);

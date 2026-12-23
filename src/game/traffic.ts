@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { clamp, damp, smooth, wrapPi } from '../core/math';
 import { CarModel } from '../car/model';
 import { collide, Vehicle } from '../car/physics';
-import { CARS, CarSpec, stock } from '../car/specs';
+import { Build, CARS, CarSpec, stock } from '../car/specs';
+import type { Livery } from '../car/livery';
 import { LANE, Route } from '../world/route';
 
-const base = (id: string, o: Partial<CarSpec>): CarSpec => ({ ...CARS[0], id, maker: '', spokes: 'plain', rim: '#7d8084', caliper: '#333333', trim: '#3a3632', ...o });
-export const KINDS: { spec: CarSpec; paints: string[]; plates: string }[] = [
-  { spec: base('hatch', { mass: 960, len: 3.7, wid: 1.66, wb: 2.38, tf: 1.41, tr: 1.41, Rf: 0.295, Rr: 0.295, ax: [1.15, -1.23], cyl: 4 }), paints: ['#c9d3d6', '#a8412f', '#d8c48a', '#3f6f78', '#e6e2d8', '#7f9c7a'], plates: 'TO' },
-  { spec: base('estate', { mass: 1650, len: 4.62, wid: 1.84, wb: 2.8, tf: 1.59, tr: 1.59, Rf: 0.345, Rr: 0.345, ax: [1.41, -1.39], cyl: 4 }), paints: ['#2d3b4a', '#6c7072', '#1c1e21', '#e2e0da', '#4c5a48', '#8a5a3c'], plates: 'MI' },
-  { spec: base('van', { mass: 1900, len: 4.85, wid: 1.9, wb: 3.05, tf: 1.65, tr: 1.65, Rf: 0.325, Rr: 0.325, ax: [1.605, -1.445], cyl: 4 }), paints: ['#e8e6df', '#d9d4c5', '#3d5c86', '#b8b23e'], plates: 'BG' },
+const base = (id: string, o: Partial<CarSpec>): CarSpec => ({ ...CARS[0], id, maker: '', rim: '#2b2d30', caliper: '#d8a015', trim: '#c4231a', ...o });
+type Look = [paint: string, livery: Livery, second: string, rim: string, finish: Build['finish']];
+/** Racing cars out on the road: a mid-engined wedge, a long-nosed GT and a closed prototype. */
+export const KINDS: { spec: CarSpec; looks: Look[]; plates: string }[] = [
+  { spec: base('strale', { mass: 1320, len: 4.55, wid: 1.99, wb: 2.66, tf: 1.64, tr: 1.62, Rf: 0.34, Rr: 0.355, ax: [1.36, -1.3], cyl: 10, spokes: 'twin' }), looks: [['#c4231a', 'corsa', '#f2efe6', '#2b2d30', 'gloss'], ['#1c6fb0', 'shards', '#f0681c', '#d8d9d6', 'metallic'], ['#e8e6df', 'chequer', '#c4231a', '#7a1a14', 'gloss'], ['#6fae2c', 'shards', '#17191c', '#17191c', 'metallic']], plates: 'TO' },
+  { spec: base('ardito', { mass: 1380, len: 4.6, wid: 1.98, wb: 2.72, tf: 1.63, tr: 1.61, Rf: 0.34, Rr: 0.35, ax: [1.42, -1.3], cyl: 8, spokes: 'ten' }), looks: [['#16345c', 'heritage', '#e2641b', '#a07c3a', 'metallic'], ['#d9a400', 'corsa', '#17191c', '#2b2d30', 'gloss'], ['#17191c', 'shards', '#c79a3c', '#a07c3a', 'pearl'], ['#7fb6cf', 'heritage', '#e2641b', '#d8d9d6', 'gloss']], plates: 'MI' },
+  { spec: base('zefiro', { mass: 1080, len: 4.78, wid: 2.0, wb: 2.95, tf: 1.66, tr: 1.64, Rf: 0.345, Rr: 0.355, ax: [1.5, -1.45], cyl: 6, spokes: 'turbine' }), looks: [['#e8e6df', 'corsa', '#1f4e8c', '#2b2d30', 'pearl'], ['#0f3a30', 'chequer', '#d8c48a', '#a07c3a', 'metallic'], ['#e2641b', 'shards', '#f2efe6', '#17191c', 'gloss']], plates: 'BG' },
 ];
 /** A traffic car follows its lane on rails until something hits it; then it slides like a real one. */
 class Mover extends Vehicle {
@@ -26,9 +29,9 @@ class Mover extends Vehicle {
 export class Traffic {
   cars: Mover[] = []; private pool: Mover[] = []; density = 1; group = new THREE.Group(); enabled = true; near: { pass: number; miss: number } = { pass: 0, miss: 0 }; private seen = new Set<Mover>();
   constructor(private R: Route, private rich: number) {}
-  async load(n: number) { for (let i = 0; i < n; i++) { const k = KINDS[[0, 1, 0, 2, 1][i % 5]], v = new Mover(k.spec, this.R), m = new CarModel(k.spec, this.rich); await m.load(this.rich ? [0, 1] : [1]); m.dress({ ...stock(k.spec), paint: k.paints[(i * 7 + 2) % k.paints.length], finish: i % 3 ? 'gloss' : 'metallic', plate: `${k.plates} ${(i * 7919 + 3407) % 9000 + 1000}` }); m.u.uDirt.value = 0.12; m.root.visible = false; m.makeFar(); v.model = m; this.group.add(m.root); this.pool.push(v); } }
+  async load(n: number) { for (let i = 0; i < n; i++) { const n0 = i % 3, k = KINDS[n0], look = k.looks[Math.floor(i / 3) % k.looks.length], v = new Mover(k.spec, this.R), m = new CarModel(k.spec, this.rich); await m.load(this.rich ? [0, 1, 2] : [1, 2]); m.dress({ ...stock(k.spec), paint: look[0], livery: look[1], stripeCol: look[2], rim: look[3], finish: look[4], num: (i * 37 + 5) % 98 + 1, plate: `${k.plates} ${(i * 7919 + 3407) % 9000 + 1000}` }); m.u.uDirt.value = 0.05; m.root.visible = false; m.makeFar(); v.model = m; this.group.add(m.root); this.pool.push(v); } }
   clear() { for (const c of this.cars) { c.model.root.visible = false; this.pool.push(c); } this.cars.length = 0; }
-  private spawn(s: number, dir: number) { const i = (Math.random() * this.pool.length) | 0, v = this.pool.splice(i, 1)[0]; if (!v) return; v.start(s, dir, (v.c.id === 'van' ? 15 : 17) + Math.random() * 5); v.model.root.visible = true; this.cars.push(v); }
+  private spawn(s: number, dir: number) { const i = (Math.random() * this.pool.length) | 0, v = this.pool.splice(i, 1)[0]; if (!v) return; v.start(s, dir, 18 + Math.random() * 5); v.model.root.visible = true; this.cars.push(v); }
   /** Fills the road around the player and keeps everyone apart. others: player and rivals. */
   update(dt: number, p: Vehicle, others: Vehicle[], wet: number, head: number, lead: number, camPos: THREE.Vector3) {
     const R = this.R, max = this.enabled ? Math.round(this.density * 7) : 0; for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i], d = c.s - p.s; if (d < -140 || d > 520 || c.s < 12 || c.s > R.length - 25 || (max === 0 && Math.abs(d) > 60)) { c.model.root.visible = false; this.seen.delete(c); this.pool.push(c); this.cars.splice(i, 1); } }

@@ -28,6 +28,7 @@ class M:
     def __add__(s, o): return M(np.vstack([s.P, o.P]), np.vstack([s.N, o.N]), np.vstack([s.T, o.T + len(s.P)]), np.vstack([s.U, o.U]))
     def mirror(s): return M(s.P * [1, -1, 1], s.N * [1, -1, 1], s.T[:, ::-1], s.U)
     def both(s): return s + s.mirror()
+    def both2(s): return s + s.flip()
     def xf(s, R=None, t=(0, 0, 0), k=1):
         R = np.eye(3) if R is None else np.asarray(R, float); k = np.broadcast_to(np.asarray(k, float), (3,)); return M((s.P * k) @ R.T + t, nz(s.N / k) @ R.T, s.T if np.prod(k) * np.linalg.det(R) > 0 else s.T[:, ::-1], s.U)
     def flip(s): return M(s.P, -s.N, s.T[:, ::-1], s.U)
