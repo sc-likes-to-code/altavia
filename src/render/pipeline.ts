@@ -14,7 +14,7 @@ export class Pipeline {
   look: Look | null = null; /** Shows the picture as a mirror would. */ flip = false; /** Metres the world slides past in a photo with speed blur, and the car that stays sharp. */ pan: { by: THREE.Vector3; car: THREE.Object3D; half: THREE.Vector3 } | null = null; dofK = 1;
   scale = 1; w = 1; h = 1;
   grade: Grade = { exposure: 1, contrast: 1.04, sat: 1.06, tint: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), bloom: 0.05, vignette: 0.28, rays: 0.35 };
-  motionBlur = 0; dof = 0; focus = 8; blurSafe = 7; expo = 1; flash = 0; damage = 0;
+  motionBlur = 0; /** The view has jumped: no blur from the last picture. */ cut = false; dof = 0; focus = 8; blurSafe = 7; expo = 1; flash = 0; damage = 0;
   private rt!: THREE.WebGLRenderTarget; private hist!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private bl: THREE.WebGLRenderTarget[] = []; private rays!: THREE.WebGLRenderTarget;
   private quad: THREE.Mesh; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private qs = new THREE.Scene();
   private mHist; private mAO; private mDown; private mUp; private mRays; private mComp;
@@ -137,7 +137,7 @@ export class Pipeline {
     u.mb.value = this.frame > 1 ? this.motionBlur : 0; u.safe.value = this.blurSafe; u.dof.value = this.dof; u.focus.value = this.focus; u.sharp.value = this.scale < 0.98 ? 0.45 : 0.18;
     u.flip.value = this.flip ? 1 : 0; u.dofK.value = this.dofK; const k = this.look; u.lookOn.value = k ? 1 : 0; u.grain.value = k ? 0.012 + k.grain : 0.012; if (k) { u.lookA.value.set(k.sat, k.con); u.tone.value.fromArray(k.tone); u.shade.value.fromArray(k.shade); u.vig.value = g.vignette + k.vig; }
     u.panOn.value = this.pan ? 1 : 0; if (this.pan) { const a = this.pan; a.car.updateMatrixWorld(true); u.toCar.value.copy(a.car.matrixWorld).invert().multiply(cam.matrixWorld); u.half_.value.copy(a.half); u.mb.value = 0; this.tm.copy(cam.matrixWorld); this.tm.elements[12] -= a.by.x; this.tm.elements[13] -= a.by.y; this.tm.elements[14] -= a.by.z; this.prevVP.multiplyMatrices(cam.projectionMatrix, this.tm.invert()); }
-    u.reproj.value.multiplyMatrices(this.prevVP, cam.matrixWorld); this.prevVP.copy(this.vp);
+    if (this.cut) { this.prevVP.copy(this.vp); this.cut = false; } u.reproj.value.multiplyMatrices(this.prevVP, cam.matrixWorld); this.prevVP.copy(this.vp);
     this.run(this.mComp, null); this.frame++;
   }
 }

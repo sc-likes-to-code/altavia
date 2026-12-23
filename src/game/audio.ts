@@ -66,6 +66,8 @@ export class Sound {
   /** The bang arrives after the flash, as it does in the mountains. */
   firework(dist: number) { if (!this.ctx || !this.master) return; const at = Math.min(0.6, dist / 340), v = 40 / (40 + dist); this.env('sine', 78, 32, 0.9, 0.5 * v, this.hall(), at); this.env('sine', 82, 34, 0.5, 0.4 * v, this.master, at); this.noise(0.3 * v, 300, 0.7, 0.5, at, this.master); for (let i = 0; i < 16; i++) this.noise(0.07 * v * Math.random(), 2600 + Math.random() * 3000, 0.04, 1.2, at + 0.35 + Math.random() * 0.9, this.master); }
   shutter() { if (!this.ctx || !this.master) return; this.noise(0.22, 3400, 0.03, 0.9, 0, this.master); this.noise(0.16, 1900, 0.05, 0.9, 0.075, this.master); }
+  /** The starter motor turning the engine over. */
+  crank() { if (!this.ctx || !this.master) return; for (let i = 0; i < 5; i++) { this.noise(0.12, 520 + i * 40, 0.07, 1.4, i * 0.095, this.master); this.env('sawtooth', 92 + i * 9, 58, 0.085, 0.07, this.master, i * 0.095); } }
   gear(up: boolean) { this.burst(0.07, up ? 1500 : 1100, 0.05, 1.2); }
   ui(kind: 'move' | 'ok' | 'back' | 'go' | 'beep' = 'ok') { if (!this.ctx || !this.master) return; const p = { move: [1250, 1250, 0.03, 0.03], ok: [740, 1110, 0.09, 0.06], back: [620, 420, 0.09, 0.05], beep: [523, 523, 0.22, 0.16], go: [1046, 1046, 0.6, 0.18] }[kind]; this.env('triangle', p[0], p[1], p[2], p[3], this.master); }
   get musicBus() { return this.mus; }

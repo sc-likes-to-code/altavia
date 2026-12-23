@@ -11,8 +11,14 @@
 </head>
 <body>
 <canvas id="view" aria-label="Game view"></canvas>
-<div id="ui"></div>
-<div id="fade" class="on"></div>
+<div id="ui"><div id="load" class="scr on">
+<div class="shots"><img class="on" src="/shots/lago.webp" alt="" fetchpriority="high"></div>
+<div class="mark"><!--word--></div>
+<button class="go" type="button" tabindex="-1"><span>Press any key</span></button>
+<div class="prof" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div class="hill"><div class="land"><!--land--></div><div class="todo"><!--line--></div><div class="done"><div><!--line--></div></div><!--places--><div class="rider"><svg class="car" viewBox="-6 -20 106 24" aria-hidden="true"><defs><linearGradient id="beam"><stop offset="0" stop-color="#fff6d8" stop-opacity=".85"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient></defs><path fill="url(#beam)" d="M44-7 100-13V3L44-4z"/><path fill="#ff4b3e" d="M-1-9h3v2h-3z"/><path fill="#fff" d="M0-3C-1-6 0-9 2-10l-3-4v-1.500h7v1.500L4-13.500l2 3C10-13 14-15.500 20-15.500c7 0 11 2.500 15 5.500 6 .5 9 1.500 10.500 4 .5 1 .5 2 0 3H41a4.500 4.500 0 0 0-9 0H14a4.500 4.500 0 0 0-9 0z"/><path fill="#0d1214" d="M13-10.500c2-2 4-3 7-3 5 0 8 1.500 11 3.500z"/><circle cx="9.500" cy="-3.500" r="3.500" fill="#fff"/><circle cx="36.500" cy="-3.500" r="3.500" fill="#fff"/></svg></div></div>
+<div class="foot"><p class="where"><b>Lago d’Argento</b><span>Lakeside road under the cliffs</span></p><p class="km num"><b>0.0</b> km</p></div></div>
+</div></div>
+<div id="fade"><i></i><div class="cover"></div></div>
 <div id="ctxlost" hidden><p>The graphics device was reset.</p><button onclick="location.reload()">Reload the game</button></div>
 <noscript>ALTAVIA needs JavaScript and WebGL 2.</noscript>
 <script type="module" src="/src/main.ts"></script>
